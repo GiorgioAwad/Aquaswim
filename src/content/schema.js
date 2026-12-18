@@ -85,7 +85,11 @@ export const SECTION_TYPES = {
         fields: [
           icon('icon', 'Ícono', STAT_ICONS),
           text('prefix', 'Prefijo (por ejemplo +)', { required: false, max: 3 }),
-          text('value', 'Valor (si es un número, se anima)', { max: 30 }),
+          text('value', 'Valor (si es un número, se anima)', {
+            max: 30,
+            pattern: /^(?!0\d)/,
+            patternMessage: 'Un número no puede empezar con 0.'
+          }),
           text('label', 'Etiqueta', { max: 60 })
         ]
       })
@@ -380,7 +384,9 @@ function validateFields(fields, object, basePath, report) {
         validateString(field, value, path, report);
         break;
       case 'icon':
-        if (!Object.hasOwn(field.options, value)) report.error(path, 'Elige un ícono de la lista.');
+        if (typeof value !== 'string' || !Object.hasOwn(field.options, value)) {
+          report.error(path, 'Elige un ícono de la lista.');
+        }
         break;
       case 'boolean':
         if (typeof value !== 'boolean') report.error(path, 'Debe ser sí o no.');
@@ -463,3 +469,87 @@ export function validateContent(content) {
 
   return { errors, warnings };
 }
+
+/* ---------- Normalización, imágenes y formato ---------- */
+
+const normalizeString = (field, value) => {
+  if (typeof value !== 'string') return value;
+  const unified = field.type === 'textarea' ? value.replace(/\r\n?/g, '\n') : value;
+  return unified.trim();
+};
+
+function normalizeFields(fields, object) {
+  const out = {};
+  for (const field of fields) {
+    if (!Object.hasOwn(object, field.key)) continue;
+    const value = object[field.key];
+    switch (field.type) {
+      case 'group':
+        out[field.key] = isObject(value) ? normalizeFields(field.fields, value) : value;
+        break;
+      case 'list':
+        out[field.key] = Array.isArray(value)
+          ? value.map((item) => (isObject(item) ? normalizeFields(field.fields, item) : item))
+          : value;
+        break;
+      case 'boolean':
+        out[field.key] = value;
+        break;
+      default:
+        out[field.key] = normalizeString(field, value);
+    }
+  }
+  return out;
+}
+
+/**
+  Copia del contenido con solo las claves del esquema, textos recortados y
+  saltos de línea unificados. No corrige formas inválidas (una lista que no es
+  lista, un ícono que no es texto): las deja para que validateContent las
+  reporte. El servidor publica siempre el resultado de esta función.
+*/
+export function normalizeContent(content) {
+  if (!isObject(content)) return content;
+  return {
+    settings: isObject(content.settings) ? normalizeFields(SETTINGS_FIELDS, content.settings) : content.settings,
+    sections: Array.isArray(content.sections)
+      ? content.sections.map((item) => {
+        const definition = sectionDefinition(item?.type);
+        if (!definition || !isObject(item)) return item;
+        return { type: item.type, visible: item.visible, ...normalizeFields(definition.fields, item) };
+      })
+      : content.sections
+  };
+}
+
+/** Cada imagen del contenido con la ruta de su campo. Incluye las secciones ocultas. */
+export function collectImages(content) {
+  const found = [];
+  const walk = (fields, object, basePath) => {
+    for (const field of fields) {
+      const value = object[field.key];
+      const path = `${basePath}.${field.key}`;
+      if (field.type === 'image' && typeof value === 'string' && value) {
+        found.push({ path, value });
+      } else if (field.type === 'group' && isObject(value)) {
+        walk(field.fields, value, path);
+      } else if (field.type === 'list' && Array.isArray(value)) {
+        value.forEach((item, index) => {
+          if (isObject(item)) walk(field.fields, item, `${path}.${index}`);
+        });
+      }
+    }
+  };
+  if (!isObject(content)) return found;
+  if (isObject(content.settings)) walk(SETTINGS_FIELDS, content.settings, 'settings');
+  if (Array.isArray(content.sections)) {
+    content.sections.forEach((item, index) => {
+      const definition = sectionDefinition(item?.type);
+      if (definition && isObject(item)) walk(definition.fields, item, `sections.${index}`);
+    });
+  }
+  return found;
+}
+
+/** Formato con el que se guarda content/site.json. */
+export const serializeContent = (content) => `${JSON.stringify(content, null, 2)}\n`;
