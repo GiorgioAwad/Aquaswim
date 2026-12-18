@@ -18,13 +18,15 @@ npm run preview
 
 ## Despliegue
 
-El sitio está publicado en Vercel (equipo FDNDA, proyecto `aquaswim`) en
+El sitio está publicado en Vercel (cuenta Awad, proyecto `aquaswim`) en
 https://www.corporacionaquaswim.com. Cada push a `main` en
 `GiorgioAwad/Aquaswim` publica una nueva versión de producción.
 
 - **DNS** (Squarespace Domains): registros `A` para `@` y `www` hacia
   `76.76.21.21`. Los registros MX, SPF, DMARC y DKIM son del correo de Google
-  Workspace y no deben modificarse.
+  Workspace y no deben modificarse. Vercel marca "DNS Change Recommended"
+  porque hoy sugiere `216.198.79.1` y un `CNAME` para `www`; es opcional, la
+  IP actual sigue funcionando.
 - **`vercel.json`**: redirige el dominio sin `www` a `www` y las rutas antiguas
   del sitio de Google Sites (`/inicio`, `/quiénes-somos`, `/servicios/...`,
   `/inscripciones`, `/pagos`, `/dian`, `/blog`, `/ranking`) a la nueva página.
