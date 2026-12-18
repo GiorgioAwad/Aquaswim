@@ -1,0 +1,264 @@
+{
+  "settings": {
+    "seo": {
+      "title": "Clases de natación en Medellín para niños y adultos | Aquaswim",
+      "description": "Clases de natación para niños desde los 4 años y adultos, natación artística, entrenamiento y rehabilitación deportiva en el Atanasio Girardot, Medellín.",
+      "ogTitle": "Aquaswim | Clases de natación en Medellín",
+      "ogDescription": "Natación para niños y adultos, natación artística, entrenamiento multifuncional y rehabilitación deportiva en el Complejo Acuático Atanasio Girardot.",
+      "ogImage": "/og-image.jpg",
+      "ogImageAlt": "Nadador entrenando bajo el agua en una piscina olímpica"
+    },
+    "organization": {
+      "name": "Corporación Deportiva Aquaswim",
+      "alternateName": "Aquaswim",
+      "description": "Escuela de natación en Medellín: natación para niños y adultos, natación artística, entrenamiento multifuncional y rehabilitación deportiva.",
+      "streetAddress": "Complejo Acuático Atanasio Girardot",
+      "locality": "Medellín",
+      "region": "Antioquia"
+    },
+    "contact": {
+      "whatsappPhone": "573022808709",
+      "phoneDisplay": "+57 302 280 8709",
+      "whatsappMessage": "Hola Aquaswim, quiero información sobre sus programas.",
+      "floatingLabel": "Escríbenos"
+    },
+    "social": {
+      "facebook": "https://www.facebook.com/Corpdepaquaswim",
+      "instagram": "https://www.instagram.com/cdaquaswim/",
+      "youtube": "https://www.youtube.com/@Corporaci%C3%B3nAquaSwim"
+    },
+    "header": {
+      "ctaLabel": "Inscríbete ahora",
+      "ctaHref": "#inscripciones"
+    },
+    "footer": {
+      "tagline": "Formación acuática con propósito.",
+      "navTitle": "Explora",
+      "socialTitle": "Síguenos",
+      "legal": "Corporación Deportiva Aquaswim. Todos los derechos reservados."
+    }
+  },
+  "sections": [
+    {
+      "type": "hero",
+      "visible": true,
+      "nav": { "label": "Inicio", "main": true, "footer": false },
+      "eyebrow": "Corporación Deportiva Aquaswim",
+      "titleLine1": "Haz del agua",
+      "titleLine2": "tu mejor versión",
+      "lead": "Formación acuática con propósito\ny alto rendimiento.",
+      "image": "/media/method.webp",
+      "primaryCta": { "label": "Conoce nuestros programas", "href": "#programas" },
+      "secondaryCta": { "label": "Inscríbete ahora", "href": "#inscripciones" }
+    },
+    {
+      "type": "stats",
+      "visible": true,
+      "items": [
+        { "icon": "people", "prefix": "+", "value": "15", "label": "Años de experiencia" },
+        { "icon": "waves", "prefix": "+", "value": "2500", "label": "Deportistas formados" },
+        { "icon": "medal", "prefix": "", "value": "Alto", "label": "Rendimiento" },
+        { "icon": "pin", "prefix": "", "value": "Medellín", "label": "Complejo Acuático Atanasio Girardot" }
+      ]
+    },
+    {
+      "type": "programs",
+      "visible": true,
+      "nav": { "label": "Servicios", "main": true, "footer": true },
+      "eyebrow": "Un programa para cada objetivo",
+      "title": "Conoce nuestros",
+      "titleAccent": "programas",
+      "titleBreak": false,
+      "intro": "Procesos progresivos, acompañamiento experto y una comunidad que te impulsa dentro y fuera del agua.",
+      "items": [
+        {
+          "name": "Natación niños",
+          "tagline": "Desde los 4 años",
+          "description": "Seguridad, diversión y aprendizaje progresivo.",
+          "image": "/media/program-kids.webp",
+          "imageAlt": "Niñas sonrientes con gorro y gafas en el borde de la piscina",
+          "icon": "kids",
+          "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSfQHjmpNgeQgOxL-Nw79f7SA0ZZTVDy8vX3tlBLROB5pbmSCw/viewform?usp=publish-editor",
+          "actionLabel": "Inscribir a un niño"
+        },
+        {
+          "name": "Natación adultos",
+          "tagline": "Todos los niveles",
+          "description": "Técnica, condición física y bienestar.",
+          "image": "/media/program-adults.webp",
+          "imageAlt": "Nadador adulto entrenando estilo mariposa",
+          "icon": "swim",
+          "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSeS8yr_xFl_tB-Cn6iIKMRSUle3pdku0fPc9z_RtjxTX-9RHg/viewform?usp=publish-editor",
+          "actionLabel": "Inscribirme en adultos"
+        },
+        {
+          "name": "Natación artística",
+          "tagline": "Expresión y disciplina",
+          "description": "Arte, técnica y confianza en cada movimiento.",
+          "image": "/media/program-artistic.webp",
+          "imageAlt": "Nadadora artística con los brazos extendidos en el agua",
+          "icon": "artistic",
+          "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSdbNz9ZYg-mKqBYkJLe9mXZ5_UXMh0H92kGr87lhD4JPuouaQ/viewform?usp=publish-editor",
+          "actionLabel": "Inscribirme en artística"
+        },
+        {
+          "name": "Entrenamiento multifuncional",
+          "tagline": "Fuerza y bienestar",
+          "description": "Movimiento, condición física y progreso integral.",
+          "image": "/media/program-multifunctional.webp",
+          "imageAlt": "Deportista de Aquaswim nadando en la piscina",
+          "icon": "strength",
+          "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLScOZgaV-UEk_sgQAMfmQK0Pi7YY7PpqN0jUEQ5eqZXlp4iv4g/viewform?usp=header",
+          "actionLabel": "Quiero entrenar"
+        },
+        {
+          "name": "Rehabilitación deportiva",
+          "tagline": "Acompañamiento experto",
+          "description": "Recuperación funcional y retorno seguro.",
+          "image": "/media/program-rehab.webp",
+          "imageAlt": "Deportista realizando ejercicios con banda elástica junto a la piscina",
+          "icon": "rehab",
+          "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSeA0Dcd8V-3Nz3SHHkULzXIAqzvaQaK-7Jd-mVfZO8_oXRXOA/viewform?usp=publish-editor",
+          "actionLabel": "Solicitar valoración"
+        }
+      ]
+    },
+    {
+      "type": "institutional",
+      "visible": true,
+      "nav": { "label": "Quiénes somos", "main": true, "footer": true },
+      "eyebrow": "Nuestra esencia",
+      "title": "Formamos deportistas",
+      "titleAccent": "con calidad humana",
+      "titleBreak": true,
+      "intro": "Somos una corporación deportiva enfocada en el desarrollo integral. Integramos conocimiento técnico, experiencia deportiva y acompañamiento personalizado para crear procesos de formación que impactan positivamente a las personas.",
+      "identity": [
+        {
+          "eyebrow": "Nuestra misión",
+          "title": "Experiencias seguras y personalizadas",
+          "body": "Brindar servicios deportivos y de actividad física con altos estándares de calidad, mediante procesos de aprendizaje, entrenamiento y acompañamiento profesional en natación para niños y adultos, natación artística, entrenamiento multifuncional y rehabilitación deportiva.\n\nNuestro compromiso es desarrollar las capacidades físicas, técnicas y humanas de cada persona."
+        },
+        {
+          "eyebrow": "Nuestra visión",
+          "title": "Ser un referente en desarrollo deportivo",
+          "body": "Consolidarnos como una Corporación Deportiva reconocida por la calidad de sus procesos, la formación integral de sus deportistas y la innovación en sus servicios de aprendizaje, entrenamiento y bienestar.\n\nConectar el rendimiento, la salud, el aprendizaje y el crecimiento personal."
+        }
+      ],
+      "valuesTitle": "Valores",
+      "valuesTitleAccent": "corporativos",
+      "values": [
+        { "name": "Compromiso", "nameAccent": "", "description": "Responsabilidad y dedicación en cada proceso." },
+        { "name": "Disciplina", "nameAccent": "", "description": "Constancia para alcanzar tus objetivos." },
+        { "name": "Respeto", "nameAccent": "", "description": "Cada persona, a su propio ritmo." },
+        { "name": "Pasión", "nameAccent": "por el deporte", "description": "El deporte transforma y nos hace crecer." }
+      ],
+      "objectivesLabel": "Objetivo general",
+      "objectivesTitle": "Procesos deportivos con proyección y propósito",
+      "objectivesIntro": "Formar excelentes deportistas con sólidas bases técnicas, garantizando planes de entrenamiento bien estructurados y encaminados al desarrollo de procesos deportivos con visión y proyección olímpica.",
+      "objectives": [
+        { "text": "Planificar la preparación y los objetivos de cada categoría para avanzar progresivamente." },
+        { "text": "Mantener al equipo de entrenadores actualizado frente a reglamentos, técnicas y cambios de cada modalidad." },
+        { "text": "Enseñar a las categorías menores mediante la lúdica, la creatividad y una sólida formación técnica." },
+        { "text": "Participar en campeonatos y chequeos de Liga y Federación para dar seguimiento a cada proceso." },
+        { "text": "Fomentar la sana convivencia y el Fair Play para formar grandes deportistas y excelentes seres humanos." }
+      ],
+      "recognitions": [
+        { "title": "Afiliados", "detail": "Liga de Natación de Antioquia" },
+        { "title": "Resolución 432", "detail": "9 de mayo de 2022" },
+        { "title": "Medellín", "detail": "Formación y alto rendimiento" }
+      ]
+    },
+    {
+      "type": "method",
+      "visible": true,
+      "nav": { "label": "Metodología", "main": false, "footer": false },
+      "image": "/media/method.webp",
+      "title": "Entrenamos cuerpo,",
+      "titleAccent": "mente y carácter.",
+      "titleBreak": false,
+      "intro": "En Aquaswim formamos personas íntegras a través del agua. Nuestro enfoque combina técnica, disciplina y valores para lograr bienestar, aprendizaje y alto rendimiento.",
+      "link": { "label": "Conoce nuestra filosofía", "href": "#institucional" },
+      "principles": [
+        { "title": "Aprendizaje", "text": "Técnicas modernas y progresivas adaptadas a cada etapa." },
+        { "title": "Bienestar", "text": "Promovemos hábitos saludables y equilibrio físico y mental." },
+        { "title": "Disciplina", "text": "Constancia, respeto y trabajo en equipo para avanzar." },
+        { "title": "Alto rendimiento", "text": "Visión competitiva y excelencia técnica para cada meta." }
+      ]
+    },
+    {
+      "type": "team",
+      "visible": true,
+      "nav": { "label": "Equipo", "main": false, "footer": false },
+      "image": "/media/team.webp",
+      "imageAlt": "Entrenadora de Aquaswim sonriendo junto a la piscina",
+      "title": "Equipo",
+      "titleAccent": "Aquaswim",
+      "titleBreak": false,
+      "subtitle": "Profesionales apasionados por tu desarrollo.",
+      "quote": "Creemos en el potencial de cada persona. Nuestro compromiso es guiarla para que descubra su mejor versión dentro y fuera del agua.",
+      "commitments": [
+        { "text": "Entrenadores comprometidos" },
+        { "text": "Planes de entrenamiento personalizados" },
+        { "text": "Acompañamiento integral y humano" }
+      ]
+    },
+    {
+      "type": "reels",
+      "visible": true,
+      "nav": { "label": "Videos", "main": false, "footer": true },
+      "eyebrow": "Así se vive Aquaswim",
+      "title": "El agua",
+      "titleAccent": "en movimiento",
+      "titleBreak": false,
+      "intro": "Entrenamientos, técnica y equipo. Lo que publicamos cada semana en nuestro Instagram.",
+      "moreLabel": "Ver todo en Instagram",
+      "items": [
+        { "code": "DbUTPzYRWLS", "eyebrow": "Entrenamiento", "title": "Serie de la mañana", "image": "/media/reel-1.webp", "imageAlt": "Deportista de Aquaswim avanzando en crol durante el entrenamiento" },
+        { "code": "DbcEFM1xUcc", "eyebrow": "Técnica", "title": "Deslizamiento bajo el agua", "image": "/media/reel-2.webp", "imageAlt": "Nadadora de Aquaswim deslizándose bajo el agua tras el impulso" },
+        { "code": "DbraFfZpRNR", "eyebrow": "Constancia", "title": "Un día a la vez", "image": "/media/reel-3.webp", "imageAlt": "Nadadora de Aquaswim tomando aire durante una serie de entrenamiento" }
+      ]
+    },
+    {
+      "type": "resources",
+      "visible": true,
+      "eyebrow": "Información oficial",
+      "title": "Todo lo que necesitas,",
+      "titleAccent": "en un solo lugar",
+      "titleBreak": false,
+      "items": [
+        { "eyebrow": "Agenda", "label": "Calendario deportivo", "href": "https://calendar.google.com/calendar/embed?ctz=America%2FBogota&src=c_03ffeaf8dd83ba4b44faad723c9544768fa495f4517f91523a561dd6bdd7e10b%40group.calendar.google.com" }
+      ]
+    },
+    {
+      "type": "location",
+      "visible": true,
+      "nav": { "label": "Sede", "main": false, "footer": true },
+      "image": "/media/pool.webp",
+      "imageAlt": "Entrenadora dando indicaciones a niños en la piscina del Complejo Acuático Atanasio Girardot",
+      "eyebrow": "Nuestra sede",
+      "city": "Medellín",
+      "address": "Complejo Acuático\nAtanasio Girardot",
+      "directionsLabel": "Cómo llegar",
+      "directionsUrl": "https://maps.google.com/?q=Complejo+Acuatico+Atanasio+Girardot+Medellin",
+      "mapQuery": "Complejo Acuático Atanasio Girardot, Medellín"
+    },
+    {
+      "type": "signup",
+      "visible": true,
+      "nav": { "label": "Inscripciones", "main": true, "footer": true },
+      "eyebrow": "Tu proceso comienza aquí",
+      "title": "Da el primer paso\nhacia",
+      "titleAccent": "tu mejor versión",
+      "titleBreak": false,
+      "intro": "Cuéntanos qué buscas y te orientaremos hacia el programa ideal.",
+      "formTitle": "Elige tu programa",
+      "formIntro": "Te llevaremos al formulario oficial de inscripción.",
+      "selectLabel": "Programa de interés",
+      "selectPlaceholder": "Selecciona una opción",
+      "submitLabel": "Abrir formulario oficial",
+      "statusText": "El formulario se abrirá en una pestaña nueva.",
+      "whatsappLead": "¿Tienes dudas?",
+      "whatsappLabel": "Habla con Aquaswim por WhatsApp"
+    }
+  ]
+}
