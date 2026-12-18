@@ -219,7 +219,10 @@ en él.
 
 - `user:<username>`: nombre, rol, hash de contraseña,
   `mustChangePassword`, fecha de creación.
-- `session:<token>`: usuario, con TTL.
+- `session:<hash del token>`: usuario, con TTL. Se guarda el sha256 del
+  token, no el token.
+- `upload:<sha del blob>`: ruta de una imagen subida, por 24 horas. Publicar
+  solo acepta imágenes anotadas así.
 - `ratelimit:*`: contadores de intentos fallidos.
 - `publishes`: lista con autor, fecha, commit y resumen.
 
@@ -278,7 +281,12 @@ en él.
   incluye solo el resumen de secciones cambiadas. El nombre de quien publicó
   queda en Redis, no en el repo público.
 
-### 5. API (funciones de Vercel en `api/`)
+### 5. API (una función de Vercel en `api/index.js`)
+
+Vercel recomienda una sola función para rutas relacionadas. `vercel.json`
+reescribe `/api/<ruta>` y `/api/<ruta>/<id>` hacia `api/index.js`, y
+`server/app.js` enruta por ruta y método. El código compartido vive en
+`server/`, fuera de `api/`.
 
 | Ruta | Método | Rol | Qué hace |
 |---|---|---|---|
@@ -297,7 +305,7 @@ Variables de entorno:
 
 - `GITHUB_TOKEN`
 - `GITHUB_REPO` (`GiorgioAwad/Aquaswim`)
-- `CONTENT_BRANCH` (`main` en producción)
+- `CONTENT_BRANCH` (`main` en producción; obligatoria, para no publicar en `main` por descuido)
 - `SITE_ORIGIN`
 - las de Upstash, que agrega el Marketplace
 
@@ -380,8 +388,8 @@ vite-plugin-content.js     inyecta el render en index.html y actualiza el sitema
 admin/index.html           entrada del panel
 admin/preview.html         página de vista previa
 admin/src/                 app Preact del panel
-api/                       funciones de Vercel
-api/_lib/                  auth, sesiones, redis, github, publicación
+api/index.js               función única de Vercel
+server/                    auth, sesiones, redis, github, publicación
 scripts/create-admin.mjs   crea el primer administrador
 public/uploads/            imágenes subidas desde el panel
 ```

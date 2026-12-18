@@ -44,6 +44,8 @@ https://www.corporacionaquaswim.com. Cada push a `main` en
 | `src/content/schema.js` | Qué campos tiene cada sección y cómo se validan |
 | `src/render/` | Convierte el contenido en el HTML de la página |
 | `vite-plugin-content.js` | Inyecta ese HTML en `index.html` al compilar y en desarrollo |
+| `api/index.js` | Única función de Vercel: la API del panel |
+| `server/` | Código de la API: sesiones, usuarios, Redis, GitHub y publicación |
 | `styles.css` | Layout, color, tipografía y componentes |
 | `motion.css` | Sistema de movimiento: reveal, hover en plano, cáusticas y burbujas |
 | `script.js` | Navegación, contadores, formulario |
@@ -73,6 +75,36 @@ efecto que sigue al cursor es el parallax del héroe.
 Los efectos de cursor solo se registran en dispositivos con puntero fino y
 `prefers-reduced-motion: reduce` los desactiva por completo. El diseño del
 sistema está en `docs/superpowers/specs/`.
+
+## API del panel
+
+El panel de administración (`/admin`, en construcción) usa una API propia en
+`/api`. Es una sola función de Vercel (`api/index.js`); `vercel.json` le envía
+todas las rutas de `/api` y `server/app.js` las reparte. Publicar desde el
+panel hace un commit a GitHub con `content/site.json` y las imágenes nuevas
+(en `public/uploads/`), y Vercel despliega como con cualquier push.
+
+Variables de entorno en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `GITHUB_TOKEN` | Token *fine-grained* solo para `GiorgioAwad/Aquaswim`, con `Contents: read and write`, `Commit statuses: read` y `Deployments: read` |
+| `GITHUB_REPO` | `GiorgioAwad/Aquaswim` |
+| `CONTENT_BRANCH` | `main` en producción; `panel-pruebas` en las vistas previas. Es obligatoria |
+| `SITE_ORIGIN` | `https://www.corporacionaquaswim.com` (opcional) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Las agrega Upstash al conectarlo desde el Marketplace de Vercel (también sirven `KV_REST_API_URL` y `KV_REST_API_TOKEN`) |
+
+Crear el primer administrador:
+
+```bash
+vercel env pull .env.local
+npm run admin:create -- giorgio "Giorgio Awad"
+```
+
+El script muestra una contraseña temporal, que se cambia en el primer inicio
+de sesión. Los demás usuarios los crea un administrador desde el panel. Nada
+de esto vive en el repositorio: usuarios, sesiones y el historial de
+publicaciones están en Redis.
 
 ## Galería de videos
 
