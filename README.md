@@ -39,11 +39,24 @@ https://www.corporacionaquaswim.com. Cada push a `main` en
 
 | Archivo | Responsabilidad |
 |---|---|
+| `content/site.json` | Todo el contenido: textos, imágenes, programas, reels, enlaces y orden de secciones |
+| `src/content/schema.js` | Qué campos tiene cada sección y cómo se validan |
+| `src/render/` | Convierte el contenido en el HTML de la página |
+| `vite-plugin-content.js` | Inyecta ese HTML en `index.html` al compilar y en desarrollo |
 | `styles.css` | Layout, color, tipografía y componentes |
 | `motion.css` | Sistema de movimiento: reveal, hover en plano, cáusticas y burbujas |
 | `script.js` | Navegación, contadores, formulario |
 | `motion.js` | Bucle rAF único, parallax y orquestación del reveal |
 | `reels.js` | Galería de Instagram: apertura y cierre del video en modal |
+
+`index.html` es una plantilla: el contenido visible no se edita ahí, sino en
+`content/site.json`. Si el contenido no cumple el esquema, `npm run build`
+falla y lista cada campo con problema. Las imágenes de contenido van en
+`public/media/` y se referencian como `/media/<nombre>.webp`.
+
+`npm test` corre las pruebas del esquema y del render. `npm run
+visual:capture -- <carpeta>` y `npm run visual:compare -- <antes> <después>`
+comparan el sitio por secciones, píxel a píxel.
 
 `motion.js` no conoce la lógica de `script.js`. Se comunica con `motion.css`
 solo a través de custom properties (`--px`, `--py`, `--sy`, `--shift`,
@@ -62,13 +75,15 @@ sistema está en `docs/superpowers/specs/`.
 La sección `#videos` muestra reels elegidos a mano. El embed de Instagram se
 carga solo cuando alguien abre un video, no al cargar la página.
 
-Para cambiar un video, edita su `<article class="reel-card">` en `index.html`:
+Para cambiar un video, edita su elemento en la sección `reels` de
+`content/site.json`:
 
-1. `data-reel`: el código de la URL del reel.
+1. `code`: el código de la URL del reel.
    `instagram.com/reel/DbUTPzYRWLS/` → `DbUTPzYRWLS`.
-2. `data-reel-title`, `aria-label` y el texto de `.reel-copy`: antetítulo y título.
-3. La miniatura: deja la portada en `assets/reel-N.png` (o `.jpg`) y ejecuta
-   `npm run optimize:images`, que la recorta a 9:16 y genera `reel-N.webp`.
+2. `eyebrow` y `title`: antetítulo y título.
+3. `image` e `imageAlt`: deja la portada en `assets/reel-N.png` (o `.jpg`) y
+   ejecuta `npm run optimize:images`, que la recorta a 9:16 y genera
+   `public/media/reel-N.webp`.
 
 Las miniaturas actuales vienen de capturas de 388 px de ancho, así que se ven
 algo blandas en pantallas de alta densidad y el recorte a 9:16 les quita un

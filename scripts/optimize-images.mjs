@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const asset = (name) => fileURLToPath(new URL(`../assets/${name}`, import.meta.url));
+const media = (name) => fileURLToPath(new URL(`../public/media/${name}`, import.meta.url));
 
 /*
   cropTop (fracción de la altura) sube al deportista en las tarjetas de
@@ -48,7 +49,7 @@ await Promise.all(pending.map(async ({ source, output, width, cropTop, quality }
   (await cropFromTop(source, cropTop))
     .resize({ width, withoutEnlargement: true })
     .webp({ quality, effort: 5 })
-    .toFile(asset(output))
+    .toFile(media(output))
 ));
 
 /*
@@ -68,7 +69,7 @@ await Promise.all(reelSources.map(({ index, source }) =>
     .resize({ width: 450, height: 800, fit: 'cover', position: 'centre' })
     .sharpen({ sigma: 0.8 })
     .webp({ quality: 80, effort: 5 })
-    .toFile(asset(`reel-${index}.webp`))
+    .toFile(media(`reel-${index}.webp`))
 ));
 
 console.log(`Optimized ${pending.length} images and ${reelSources.length} reel posters.`);

@@ -38,7 +38,7 @@ test('cifras: los números se animan con formato colombiano y los textos no', ()
 test('programas: tarjetas, cantidad para el CSS y enlace accesible al formulario', () => {
   const content = loadSite();
   const html = programs(section(content, 'programs'), ctxFor(content));
-  assert.ok(html.includes('<div class="program-grid" data-count="5" style="--count: 5">'));
+  assert.ok(html.includes('<div class="program-grid" data-cards="5" style="--count: 5">'));
   assert.ok(html.includes('<h2 id="programs-title">Conoce nuestros <span>programas</span></h2>'));
   assert.ok(html.includes('<div class="program-icon" aria-hidden="true"><svg><use href="#icon-program-kids" /></svg></div>'));
   assert.ok(html.includes('aria-label="Abrir formulario oficial de Natación niños"><span>Inscribir a un niño</span><svg'));

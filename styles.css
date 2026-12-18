@@ -146,7 +146,7 @@ h2 span { color: var(--aqua); }
   min-height: 820px;
   align-items: center;
   overflow: hidden;
-  background: var(--surface) url("/assets/method.webp") 62% 40% / cover no-repeat;
+  background: var(--surface) var(--hero-image) 62% 40% / cover no-repeat;
 }
 
 .hero-shade {
@@ -192,7 +192,7 @@ h1 .accent { color: var(--aqua); }
 .section-heading { max-width: 680px; margin: 0 auto 48px; text-align: center; }
 .section-heading h2 { margin-bottom: 14px; }
 .section-heading > p:last-child { color: var(--muted); }
-.program-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; }
+.program-grid { display: grid; grid-template-columns: repeat(var(--count, 5), 1fr); gap: 15px; }
 
 .program-card {
   position: relative;
@@ -327,7 +327,7 @@ body.reel-open { overflow: hidden; }
 .resources-heading h2 { margin-bottom: 0; font-size: clamp(1.8rem, 3.2vw, 2.7rem); }
 .resource-links { display: grid; grid-template-columns: 1fr; border: 1px solid rgba(69, 222, 216, .2); border-radius: 16px; background: var(--surface-soft); }
 .resource-links a { display: flex; min-height: 122px; align-items: center; justify-content: space-between; gap: 15px; padding: 22px; transition: color .25s ease, background .25s ease; }
-.resource-links a + a { border-left: 1px solid rgba(69, 222, 216, .14); }
+.resource-links a + a { border-top: 1px solid rgba(69, 222, 216, .14); }
 .resource-links a:hover { color: var(--aqua); background: rgba(69, 222, 216, .07); }
 .resource-links span { display: flex; flex-direction: column; font-family: "Manrope", sans-serif; font-size: .92rem; font-weight: 700; line-height: 1.35; }
 .resource-links small { margin-bottom: 7px; color: var(--muted); font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; }
@@ -403,8 +403,8 @@ body.reel-open { overflow: hidden; }
 @media (max-width: 1200px) and (min-width: 1021px) {
   .program-grid { grid-template-columns: repeat(6, 1fr); }
   .program-card { grid-column: span 2; }
-  .program-card:nth-child(4) { grid-column: 2 / span 2; }
-  .program-card:nth-child(5) { grid-column: span 2; }
+  .program-grid[data-cards="5"] .program-card:nth-child(4) { grid-column: 2 / span 2; }
+  .program-grid[data-cards="5"] .program-card:nth-child(5) { grid-column: span 2; }
   .main-nav { gap: 13px; }
   .main-nav a { font-size: .66rem; }
 }

@@ -20,7 +20,7 @@ export function render(section) {
   return `<section class="section programs" id="programas" aria-labelledby="programs-title">
         <div class="container">
           ${sectionHeading(section, 'programs-title')}
-          <div class="program-grid" data-count="${count}" style="--count: ${count}">
+          <div class="program-grid" data-cards="${count}" style="--count: ${count}">
 ${section.items.map(card).join('\n')}
           </div>
         </div>
