@@ -15,6 +15,7 @@ const card = (program) => `            <article class="program-card reveal">
               <div class="program-copy"><p>${esc(program.tagline)}</p><h3>${esc(program.name)}</h3><span>${esc(program.description)}</span><a class="program-action" href="${esc(program.formUrl)}" target="_blank" rel="noreferrer" aria-label="${esc(`Abrir formulario oficial de ${program.name}`)}"><span>${esc(program.actionLabel)}</span>${arrow('arrow-up-right')}</a></div>
             </article>`;
 
+// data-cards y no data-count: script.js anima todo elemento con [data-count].
 export function render(section) {
   const count = section.items.length;
   return `<section class="section programs" id="programas" aria-labelledby="programs-title">

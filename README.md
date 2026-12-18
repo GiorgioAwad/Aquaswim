@@ -30,10 +30,11 @@ https://www.corporacionaquaswim.com. Cada push a `main` en
 - **`vercel.json`**: redirige el dominio sin `www` a `www` y las rutas antiguas
   del sitio de Google Sites (`/inicio`, `/quiénes-somos`, `/servicios/...`,
   `/inscripciones`, `/pagos`, `/dian`, `/blog`, `/ranking`) a la nueva página.
-- **SEO**: metadatos y datos estructurados (`SportsClub`) en `index.html`;
-  `robots.txt`, `sitemap.xml`, imagen para redes y logo en `public/`. Al
-  publicar cambios de contenido importantes, actualizar `lastmod` en
-  `public/sitemap.xml`.
+- **SEO**: los metadatos y los datos estructurados (JSON-LD `SportsClub`) salen
+  de `content/site.json` (`settings.seo` y `settings.organization`) y el plugin
+  los inyecta en `index.html`. `robots.txt`, `sitemap.xml`, la imagen para
+  redes y el logo están en `public/`. El `lastmod` del sitemap se actualiza
+  solo en cada build.
 
 ## Estructura
 

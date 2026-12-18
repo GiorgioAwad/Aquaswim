@@ -4,7 +4,7 @@
 
 **Goal:** Que la landing se genere a partir de `content/site.json` mediante un render compartido, sin cambio visible en el sitio publicado.
 
-**Architecture:** `content/site.json` es la fuente de verdad. `src/content/schema.js` describe y valida el contenido, y luego lo usarán el panel y el servidor. `src/render/` contiene funciones puras (sin DOM ni Node) que convierten el JSON en HTML. Un plugin de Vite (`order: 'pre'` en `transformIndexHtml`) inyecta ese HTML en `index.html`, que queda como plantilla. El sitio sigue siendo estático.
+**Architecture:** `content/site.json` es la fuente de verdad. `src/content/schema.js` describe y valida el contenido, y luego lo usarán el panel y el servidor. `src/render/` contiene funciones puras (sin DOM ni Node) que convierten el JSON en HTML. Un plugin de Vite (`order: 'post'` en `transformIndexHtml`) inyecta ese HTML en `index.html`, que queda como plantilla. El sitio sigue siendo estático.
 
 **Tech Stack:** Vite 7.3, Node 22 (`node:test`), sharp y playwright-core (ya instalados). Sin dependencias nuevas.
 
@@ -1670,7 +1670,7 @@ test('cifras: los números se animan con formato colombiano y los textos no', ()
 test('programas: tarjetas, cantidad para el CSS y enlace accesible al formulario', () => {
   const content = loadSite();
   const html = programs(section(content, 'programs'), ctxFor(content));
-  assert.ok(html.includes('<div class="program-grid" data-count="5" style="--count: 5">'));
+  assert.ok(html.includes('<div class="program-grid" data-cards="5" style="--count: 5">'));
   assert.ok(html.includes('<h2 id="programs-title">Conoce nuestros <span>programas</span></h2>'));
   assert.ok(html.includes('<div class="program-icon" aria-hidden="true"><svg><use href="#icon-program-kids" /></svg></div>'));
   assert.ok(html.includes('aria-label="Abrir formulario oficial de Natación niños"><span>Inscribir a un niño</span><svg'));
@@ -1778,7 +1778,7 @@ export function render(section) {
   return `<section class="section programs" id="programas" aria-labelledby="programs-title">
         <div class="container">
           ${sectionHeading(section, 'programs-title')}
-          <div class="program-grid" data-count="${count}" style="--count: ${count}">
+          <div class="program-grid" data-cards="${count}" style="--count: ${count}">
 ${section.items.map(card).join('\n')}
           </div>
         </div>
@@ -2293,8 +2293,11 @@ Expected: FAIL con `Cannot find module '…/vite-plugin-content.js'`.
 /*
   Inyecta el contenido de content/site.json en index.html.
 
-  - transformIndexHtml con order 'pre': el HTML generado pasa después por el
-    pipeline normal de Vite, igual que si estuviera escrito a mano.
+  - transformIndexHtml con order 'post': el HTML inyectado es HTML final que
+    solo referencia rutas de public/ (/media/...), así que Vite no necesita
+    procesarlo. Con 'pre' Vite interpretaba sus atributos style y el build
+    fallaba en Windows cuando la terminal abría la carpeta con la unidad en
+    minúscula (g:\ en vez de G:\).
   - En desarrollo, editar site.json recarga la página.
   - Al terminar el build, pone la fecha del día en los <lastmod> del sitemap.
   - Si el contenido no es válido, el build falla con la lista de problemas.
@@ -2500,8 +2503,8 @@ En el bloque `@media (max-width: 1200px) and (min-width: 1021px)` (líneas 404 a
 ```css
   .program-grid { grid-template-columns: repeat(6, 1fr); }
   .program-card { grid-column: span 2; }
-  .program-grid[data-count="5"] .program-card:nth-child(4) { grid-column: 2 / span 2; }
-  .program-grid[data-count="5"] .program-card:nth-child(5) { grid-column: span 2; }
+  .program-grid[data-cards="5"] .program-card:nth-child(4) { grid-column: 2 / span 2; }
+  .program-grid[data-cards="5"] .program-card:nth-child(5) { grid-column: span 2; }
 ```
 
 En `styles.css` (línea 330), los enlaces oficiales van apilados, así que el separador pasa a ser horizontal:

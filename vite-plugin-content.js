@@ -1,8 +1,11 @@
 /*
   Inyecta el contenido de content/site.json en index.html.
 
-  - transformIndexHtml con order 'pre': el HTML generado pasa después por el
-    pipeline normal de Vite, igual que si estuviera escrito a mano.
+  - transformIndexHtml con order 'post': el HTML inyectado es HTML final que
+    solo referencia rutas de public/ (/media/...), así que Vite no necesita
+    procesarlo. Con 'pre' Vite interpretaba sus atributos style y el build
+    fallaba en Windows cuando la terminal abría la carpeta con la unidad en
+    minúscula (g:\ en vez de G:\).
   - En desarrollo, editar site.json recarga la página.
   - Al terminar el build, pone la fecha del día en los <lastmod> del sitemap.
   - Si el contenido no es válido, el build falla con la lista de problemas.
@@ -49,7 +52,7 @@ export default function contentPlugin({ file = 'content/site.json' } = {}) {
       contentFile = resolve(config.root, file);
     },
     transformIndexHtml: {
-      order: 'pre',
+      order: 'post',
       handler(html, ctx) {
         // Solo la página pública; el panel (/admin/index.html) tendrá su propia entrada.
         if (ctx.path !== '/index.html') return html;
