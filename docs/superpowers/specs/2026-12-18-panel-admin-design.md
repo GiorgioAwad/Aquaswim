@@ -74,9 +74,9 @@ los scripts.
     "footer": { "tagline": "Formación acuática con propósito." }
   },
   "sections": [
-    { "type": "hero", "id": "inicio", "visible": true, "eyebrow": "", "titleLine1": "", "titleLine2": "", "lead": "", "image": "", "primaryCta": {}, "secondaryCta": {} },
-    { "type": "stats", "visible": true, "items": [{ "icon": "people", "value": 15, "prefix": "+", "text": null, "label": "" }] },
-    { "type": "programs", "id": "programas", "visible": true, "eyebrow": "", "title": "", "titleAccent": "", "intro": "",
+    { "type": "hero", "visible": true, "nav": { "label": "Inicio", "main": true, "footer": false }, "eyebrow": "", "titleLine1": "", "titleLine2": "", "lead": "", "image": "", "primaryCta": {}, "secondaryCta": {} },
+    { "type": "stats", "visible": true, "items": [{ "icon": "people", "prefix": "+", "value": "15", "label": "" }] },
+    { "type": "programs", "visible": true, "nav": {}, "eyebrow": "", "title": "", "titleAccent": "", "titleBreak": false, "intro": "",
       "items": [{ "name": "", "tagline": "", "description": "", "image": "", "imageAlt": "", "icon": "kids", "formUrl": "", "actionLabel": "" }] }
     // institutional, method, team, reels, resources, location, signup
   ]
@@ -123,8 +123,16 @@ Reglas:
 - **Íconos**: se eligen de una lista fija tomada del sprite actual
   (`kids`, `swim`, `artistic`, `strength`, `rehab` para programas; `people`,
   `waves`, `medal`, `pin` para cifras).
-- **Imágenes**: se guardan como rutas (`/assets/...` las actuales,
-  `/uploads/<hash>.webp` las nuevas). Los fondos que hoy fija el CSS (la
+- **Imágenes**: se guardan como rutas. Las actuales se mueven de `assets/` a
+  `public/media/` (`/media/...`), porque así se sirven sin hash y la vista
+  previa del panel puede usarlas por su ruta. Las nuevas van en
+  `/uploads/<hash>.webp`.
+- **Ids de sección**: son fijos por tipo (`programas`, `sede`, etc.), viven
+  en el esquema y no se guardan en el JSON.
+- **Listas atadas al diseño**: algunas tienen tamaño fijo porque el diseño
+  depende de esa cantidad: cifras 4, misión y visión 2, reconocimientos 3,
+  principios 4. Los programas van de 3 a 6 (la grilla se adapta a la
+  cantidad) y los reels de 3 a 6. Los fondos que hoy fija el CSS (la
   portada y la metodología usan `method.webp` en `motion.css` y en
   `styles.css`) pasan a una propiedad personalizada en línea
   (`style="--hero-image: url(...)"`), y el CSS usa `var(--hero-image)`.
