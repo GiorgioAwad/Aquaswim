@@ -29,6 +29,16 @@ test('verifyPassword devuelve false si el valor guardado está mal formado', asy
   for (const bad of [null, '', 'texto', 'bcrypt$1$2$3$4$5', 'scrypt$16384$8$1$c2Fs$']) {
     assert.equal(await verifyPassword('clave-segura-123', bad), false, String(bad));
   }
+  const stored = await hashPassword('clave-segura-123');
+  const [, N, r, p, salt, hash] = stored.split('$');
+  for (const bad of [
+    ['scrypt', 'abc', r, p, salt, hash],
+    ['scrypt', '1', r, p, salt, hash],
+    ['scrypt', N, r, p, '', hash]
+  ]) {
+    const value = bad.join('$');
+    assert.equal(await verifyPassword('clave-segura-123', value), false, value);
+  }
 });
 
 test('rejectPassword siempre devuelve false', async () => {

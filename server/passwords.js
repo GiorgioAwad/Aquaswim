@@ -28,21 +28,27 @@ export async function verifyPassword(password, stored) {
   const parts = typeof stored === 'string' ? stored.split('$') : [];
   if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
   const [, N, r, p, saltText, hashText] = parts;
+  // Solo se aceptan los parámetros del panel: un registro alterado no puede forzar más memoria.
+  if (N !== String(PARAMS.N) || r !== String(PARAMS.r) || p !== String(PARAMS.p)) return false;
+  const salt = Buffer.from(saltText, 'base64');
   const expected = Buffer.from(hashText, 'base64');
-  if (expected.length !== KEY_LENGTH) return false;
-  const actual = await scryptAsync(prepare(password), Buffer.from(saltText, 'base64'), KEY_LENGTH, {
-    N: Number(N),
-    r: Number(r),
-    p: Number(p)
-  });
-  return timingSafeEqual(actual, expected);
+  if (salt.length !== SALT_LENGTH || expected.length !== KEY_LENGTH) return false;
+  try {
+    const actual = await scryptAsync(prepare(password), salt, KEY_LENGTH, PARAMS);
+    return timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
 }
 
 let dummyHash;
 
 /** Hace el mismo trabajo que verifyPassword para un usuario que no existe, y devuelve false. */
 export async function rejectPassword(password) {
-  dummyHash ??= hashPassword('relleno-para-usuarios-que-no-existen');
+  dummyHash ??= hashPassword('relleno-para-usuarios-que-no-existen').catch((error) => {
+    dummyHash = undefined;
+    throw error;
+  });
   await verifyPassword(password, await dummyHash);
   return false;
 }
@@ -59,6 +65,6 @@ export function temporaryPassword() {
 export function passwordProblem(password) {
   if (typeof password !== 'string' || password.length === 0) return 'Escribe una contraseña.';
   if ([...password].length < PASSWORD_MIN) return `La contraseña debe tener al menos ${PASSWORD_MIN} caracteres.`;
-  if (password.length > PASSWORD_MAX) return `La contraseña puede tener como máximo ${PASSWORD_MAX} caracteres.`;
+  if ([...password].length > PASSWORD_MAX) return `La contraseña puede tener como máximo ${PASSWORD_MAX} caracteres.`;
   return null;
 }
