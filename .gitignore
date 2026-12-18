@@ -19,3 +19,6 @@ docs/*[Cc]otizacion*
 .vercel
 .env*.local
 .env*
+
+# Capturas de regresión visual (se generan localmente)
+tests/visual/

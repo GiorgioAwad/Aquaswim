@@ -7,6 +7,8 @@
     "build": "vite build",
     "optimize:images": "node scripts/optimize-images.mjs",
     "check:visual": "node scripts/visual-check.mjs",
+    "visual:capture": "node scripts/visual-diff.mjs capture",
+    "visual:compare": "node scripts/visual-diff.mjs compare",
     "preview": "vite preview --host 0.0.0.0"
   },
   "devDependencies": {
