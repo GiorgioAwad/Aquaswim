@@ -53,7 +53,10 @@ https://www.corporacionaquaswim.com. Cada push a `main` en
 `index.html` es una plantilla: el contenido visible no se edita ahí, sino en
 `content/site.json`. Si el contenido no cumple el esquema, `npm run build`
 falla y lista cada campo con problema. Las imágenes de contenido van en
-`public/media/` y se referencian como `/media/<nombre>.webp`.
+`public/media/` y se referencian como `/media/<nombre>.webp`. Esas imágenes se
+sirven sin hash y con caché de un día (`max-age=86400` en `vercel.json`): si
+reemplazas una imagen con el mismo nombre, puede tardar hasta un día en
+verse, así que dale un nombre nuevo a las imágenes nuevas.
 
 `npm test` corre las pruebas del esquema y del render. `npm run
 visual:capture -- <carpeta>` y `npm run visual:compare -- <antes> <después>`
@@ -101,4 +104,4 @@ ejecutar `npm run optimize:images`.
 - Verificar que los reels enlazados sigan públicos.
 - Completar analítica, dominio y metadatos sociales definitivos.
 
-Los recursos fotográficos de `assets/` fueron generados específicamente para este prototipo.
+Las fotografías de contenido están en `public/media/` (las fuentes originales pueden conservarse en `assets/`) y fueron generados específicamente para este prototipo.

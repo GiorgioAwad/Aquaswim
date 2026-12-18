@@ -1,13 +1,13 @@
 import { esc, text } from './escape.js';
-import { SECTION_TYPES } from '../content/schema.js';
+import { sectionDefinition } from '../content/schema.js';
 
 export const findSection = (content, type) => content.sections.find((item) => item.type === type);
 
-export const sectionId = (type) => SECTION_TYPES[type].id;
+export const sectionId = (type) => sectionDefinition(type)?.id ?? null;
 
 export const arrow = (name) => `<svg class="arrow-icon" aria-hidden="true"><use href="#icon-${name}" /></svg>`;
 
-export const isExternal = (href) => /^https?:\/\//.test(href);
+export const isExternal = (href) => /^https?:\/\//i.test(href);
 
 export const linkAttrs = (href) =>
   `href="${esc(href)}"${isExternal(href) ? ' target="_blank" rel="noreferrer"' : ''}`;

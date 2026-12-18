@@ -403,6 +403,7 @@ body.reel-open { overflow: hidden; }
 @media (max-width: 1200px) and (min-width: 1021px) {
   .program-grid { grid-template-columns: repeat(6, 1fr); }
   .program-card { grid-column: span 2; }
+  .program-grid[data-cards="4"] .program-card:nth-child(4) { grid-column: 3 / span 2; }
   .program-grid[data-cards="5"] .program-card:nth-child(4) { grid-column: 2 / span 2; }
   .program-grid[data-cards="5"] .program-card:nth-child(5) { grid-column: span 2; }
   .main-nav { gap: 13px; }

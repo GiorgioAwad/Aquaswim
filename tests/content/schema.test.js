@@ -143,3 +143,25 @@ test('cada tipo de sección y cada ajuste tiene etiqueta y campos', () => {
   }
   assert.ok(SETTINGS_FIELDS.every((field) => field.type === 'group' && field.label));
 });
+
+test('validateContent no lanza con tipos de sección que coinciden con el prototipo', () => {
+  for (const type of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+    const content = loadSite();
+    content.sections.push({ type, visible: true });
+    let result;
+    assert.doesNotThrow(() => { result = validateContent(content); }, type);
+    const path = `sections.${content.sections.length - 1}.type`;
+    assert.ok(result.errors.some((e) => e.path === path), `${type}: falta error en ${path}`);
+  }
+});
+
+test('validateContent tolera secciones nulas y ajustes que no son objetos', () => {
+  const content = loadSite();
+  content.sections.push(null, 5, 'x');
+  assert.doesNotThrow(() => validateContent(content));
+  const bad = loadSite();
+  bad.settings.seo = 'texto';
+  let result;
+  assert.doesNotThrow(() => { result = validateContent(bad); });
+  assert.ok(result.errors.some((e) => e.path.startsWith('settings.seo')));
+});

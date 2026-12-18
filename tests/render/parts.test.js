@@ -27,6 +27,15 @@ test('heading une título y acento con espacio o salto de línea', () => {
   assert.equal(heading('Solo título', '', false), 'Solo título');
 });
 
+test('linkAttrs reconoce http(s) sin importar mayúsculas', () => {
+  assert.ok(linkAttrs('HTTPS://a.com').includes('target="_blank"'));
+});
+
+test('sectionId devuelve null para tipos desconocidos o del prototipo', () => {
+  assert.equal(sectionId('constructor'), null);
+  assert.equal(sectionId('hero'), 'inicio');
+});
+
 test('linkAttrs abre en otra pestaña solo los enlaces externos', () => {
   assert.equal(linkAttrs('#programas'), 'href="#programas"');
   assert.equal(linkAttrs('https://a.com/?x=1&y=2'), 'href="https://a.com/?x=1&amp;y=2" target="_blank" rel="noreferrer"');

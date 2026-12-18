@@ -2344,7 +2344,7 @@ export default function contentPlugin({ file = 'content/site.json' } = {}) {
       contentFile = resolve(config.root, file);
     },
     transformIndexHtml: {
-      order: 'pre',
+      order: 'post',
       handler(html, ctx) {
         // Solo la página pública; el panel (/admin/index.html) tendrá su propia entrada.
         if (ctx.path !== '/index.html') return html;

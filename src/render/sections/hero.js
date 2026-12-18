@@ -2,6 +2,7 @@ import { esc, text } from '../escape.js';
 import { arrow, linkAttrs } from '../parts.js';
 
 export function render(section, { nextAnchor }) {
+  // Depende de IMAGE_PATH, que prohíbe comillas y paréntesis en las rutas de imagen.
   const image = `--hero-image: url('${section.image}')`;
   const cue = nextAnchor
     ? `\n        <a class="scroll-cue" href="#${nextAnchor.id}" aria-label="Ver ${esc(nextAnchor.label.toLowerCase())}"><span></span></a>`

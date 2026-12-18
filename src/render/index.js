@@ -32,7 +32,12 @@ export function renderPage(content) {
   const ctx = { content, nextAnchor: nextAnchor(content) };
   const main = content.sections
     .filter((item) => item.visible)
-    .map((item) => `      ${RENDERERS[item.type](item, ctx)}`)
+    .map((item) => {
+      if (typeof item.type !== 'string' || !Object.hasOwn(RENDERERS, item.type)) {
+        throw new Error(`Tipo de sección desconocido: ${item.type}`);
+      }
+      return `      ${RENDERERS[item.type](item, ctx)}`;
+    })
     .join('\n\n');
   const body = [
     SKIP_LINK,

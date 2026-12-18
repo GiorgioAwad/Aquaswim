@@ -55,6 +55,10 @@ const link = (key, label) => group(key, label, [
   url('href', 'Enlace')
 ]);
 
+/** Busca una definición solo entre las claves propias (evita 'constructor', '__proto__', etc.). */
+export const sectionDefinition = (type) =>
+  typeof type === 'string' && Object.hasOwn(SECTION_TYPES, type) ? SECTION_TYPES[type] : undefined;
+
 export const SECTION_TYPES = {
   hero: {
     label: 'Portada',
@@ -426,7 +430,7 @@ export function validateContent(content) {
   }
 
   for (const item of content.sections) {
-    const id = SECTION_TYPES[item?.type]?.id;
+    const id = sectionDefinition(item?.type)?.id;
     if (id && item.visible === true) report.visibleIds.add(id);
   }
 
@@ -436,7 +440,7 @@ export function validateContent(content) {
   const seen = new Set();
   content.sections.forEach((item, index) => {
     const path = `sections.${index}`;
-    const definition = SECTION_TYPES[item?.type];
+    const definition = sectionDefinition(item?.type);
     if (!definition) {
       report.error(`${path}.type`, `Tipo de sección desconocido: ${item?.type}.`);
       return;

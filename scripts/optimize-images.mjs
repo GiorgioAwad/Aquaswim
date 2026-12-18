@@ -23,8 +23,8 @@ const images = [
 ];
 
 /*
-  Las fuentes son opcionales: assets/ publica los .webp y los originales
-  (assets/<nombre>.png|jpg|jpeg) pueden no estar en el repositorio. Lo que
+  Las fuentes son opcionales: los originales (assets/<nombre>.png|jpg|jpeg)
+  pueden no estar en el repositorio y los resultados van a public/media/. Lo que
   no exista se conserva como está.
 */
 const pending = images
