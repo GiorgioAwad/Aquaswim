@@ -1,3 +1,5 @@
 import { render } from 'preact';
+import { App } from './app.jsx';
+import './styles.css';
 
-render(<p class="boot">Cargando el panel…</p>, document.getElementById('app'));
+render(<App />, document.getElementById('app'));
