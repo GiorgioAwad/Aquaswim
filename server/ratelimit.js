@@ -1,7 +1,8 @@
 /*
   Bloqueo del inicio de sesión: 5 fallos en 15 minutos bloquean ese usuario
-  y, por separado, esa IP. La ventana empieza con el primer fallo (SET NX EX)
-  y cada fallo suma uno (INCR conserva el vencimiento). Un inicio exitoso
+  y, por separado, esa IP. Cada fallo suma uno (INCR) y EXPIRE NX pone la
+  ventana solo si la clave no tiene vencimiento: empieza con el primer fallo
+  y no se reinicia, y una clave que quedara sin vencimiento lo recibe. Un inicio exitoso
   limpia el contador del usuario; el de la IP sigue, para frenar a quien
   prueba muchos usuarios desde el mismo lugar.
 */
@@ -21,8 +22,8 @@ export function createLoginLimiter(redis, { max = LOGIN_MAX_FAILURES, windowSeco
 
     async recordFailure(username, ip) {
       await redis.pipeline([userKey(username), ipKey(ip)].flatMap((key) => [
-        ['SET', key, 0, 'EX', windowSeconds, 'NX'],
-        ['INCR', key]
+        ['INCR', key],
+        ['EXPIRE', key, windowSeconds, 'NX']
       ]));
     },
 

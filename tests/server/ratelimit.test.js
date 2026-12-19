@@ -42,3 +42,24 @@ test('reset limpia el contador del usuario pero no el de la IP', async () => {
   assert.equal(await limiter.isBlocked('ana', '5.6.7.8'), false);
   assert.equal(await limiter.isBlocked('ana', '1.2.3.4'), true);
 });
+
+test('una clave existente sin vencimiento recibe uno tras un fallo', async () => {
+  const clock = createClock();
+  const redis = createFakeRedis(clock);
+  const limiter = createLoginLimiter(redis);
+  await redis.command(['SET', 'ratelimit:user:ana', 3]);
+  assert.equal(await redis.command(['TTL', 'ratelimit:user:ana']), -1);
+  await limiter.recordFailure('ana', '1.2.3.4');
+  assert.equal(await redis.command(['TTL', 'ratelimit:user:ana']), 900);
+  assert.equal(await redis.command(['GET', 'ratelimit:user:ana']), '4');
+});
+
+test('los fallos sucesivos no reinician el vencimiento', async () => {
+  const clock = createClock();
+  const redis = createFakeRedis(clock);
+  const limiter = createLoginLimiter(redis);
+  await limiter.recordFailure('ana', '1.2.3.4');
+  clock.advance(300);
+  await limiter.recordFailure('ana', '1.2.3.4');
+  assert.equal(await redis.command(['TTL', 'ratelimit:user:ana']), 600);
+});

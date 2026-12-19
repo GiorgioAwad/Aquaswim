@@ -36,6 +36,17 @@ test('INCR suma y conserva el vencimiento; EXPIRE y DEL', async () => {
   assert.equal(await redis.command(['EXPIRE', 'n', 10]), 0);
 });
 
+test('EXPIRE con NX solo pone vencimiento si la clave no tiene', async () => {
+  const { clock, redis } = setup();
+  await redis.command(['SET', 'k', 'v']);
+  assert.equal(await redis.command(['EXPIRE', 'k', 10, 'NX']), 1);
+  assert.equal(await redis.command(['TTL', 'k']), 10);
+  clock.advance(4);
+  assert.equal(await redis.command(['EXPIRE', 'k', 100, 'NX']), 0);
+  assert.equal(await redis.command(['TTL', 'k']), 6);
+  assert.equal(await redis.command(['EXPIRE', 'ausente', 10, 'NX']), 0);
+});
+
 test('listas: LPUSH, LTRIM y LRANGE', async () => {
   const { redis } = setup();
   await redis.command(['LPUSH', 'l', 'a']);

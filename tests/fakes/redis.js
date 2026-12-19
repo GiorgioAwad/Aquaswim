@@ -49,9 +49,10 @@ export function createFakeRedis({ now = () => Date.now() } = {}) {
       return 'OK';
     },
     DEL: (...keys) => keys.filter((key) => entry(key) && store.delete(key)).length,
-    EXPIRE: (key, seconds) => {
+    EXPIRE: (key, seconds, ...options) => {
       const item = entry(key);
       if (!item) return 0;
+      if (options.some((option) => String(option).toUpperCase() === 'NX') && item.expiresAt !== null) return 0;
       item.expiresAt = now() + Number(seconds) * 1000;
       return 1;
     },
