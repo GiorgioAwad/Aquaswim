@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import content from './vite-plugin-content.js';
+import panelDev from './vite-plugin-panel-dev.js';
 
 const page = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -19,5 +20,5 @@ export default defineConfig({
       }
     }
   },
-  plugins: [content()]
+  plugins: [content(), panelDev()]
 });
