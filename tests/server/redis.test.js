@@ -53,3 +53,36 @@ test('si Redis no responde lanza RedisError', async () => {
   const redis = createRedis({ url: 'https://r.upstash.io', token: 'tok', fetch });
   await assert.rejects(redis.command(['GET', 'a']), (error) => error instanceof RedisError && /no responde/.test(error.message));
 });
+
+// AbortSignal.timeout no mantiene vivo el proceso: este temporizador sí, hasta que vence.
+const hangs = (init) => new Promise((_, reject) => {
+  const keepAlive = setTimeout(() => {}, 5000);
+  init.signal.addEventListener('abort', () => {
+    clearTimeout(keepAlive);
+    reject(init.signal.reason);
+  });
+});
+
+test('pasa una señal de timeout a fetch', async () => {
+  let signal;
+  const fetch = async (url, init) => {
+    signal = init.signal;
+    return new Response(JSON.stringify({ result: 'OK' }));
+  };
+  await createRedis({ url: 'https://r.upstash.io', token: 'tok', fetch }).command(['PING']);
+  assert.ok(signal instanceof AbortSignal);
+});
+
+test('si Redis nunca responde, vence el tiempo y lanza RedisError', async () => {
+  const redis = createRedis({ url: 'https://r.upstash.io', token: 'tok', timeoutMs: 20, fetch: async (url, init) => hangs(init) });
+  await assert.rejects(redis.command(['GET', 'k']), (error) => error instanceof RedisError);
+  await assert.rejects(redis.pipeline([['GET', 'k']]), (error) => error instanceof RedisError);
+});
+
+test('un AbortError o TimeoutError de fetch se convierte en RedisError', async () => {
+  for (const name of ['AbortError', 'TimeoutError']) {
+    const fetch = async () => { throw new DOMException('tiempo agotado', name); };
+    const redis = createRedis({ url: 'https://r.upstash.io', token: 'tok', fetch });
+    await assert.rejects(redis.command(['GET', 'k']), (error) => error instanceof RedisError);
+  }
+});

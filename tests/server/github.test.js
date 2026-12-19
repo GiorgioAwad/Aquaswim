@@ -110,3 +110,38 @@ test('lee los estados del commit y los deployments', async () => {
   assert.deepEqual(await github.getDeploymentStatus(7), { state: 'success', environmentUrl: 'https://a.vercel.app', targetUrl: 'https://vercel.com/y' });
   assert.equal(await github.getDeploymentStatus(8), null);
 });
+
+// AbortSignal.timeout no mantiene vivo el proceso: este temporizador sí, hasta que vence.
+const hangs = (init) => new Promise((_, reject) => {
+  const keepAlive = setTimeout(() => {}, 5000);
+  init.signal.addEventListener('abort', () => {
+    clearTimeout(keepAlive);
+    reject(init.signal.reason);
+  });
+});
+
+test('pasa una señal de timeout a fetch', async () => {
+  let signal;
+  const github = createGitHub({
+    token: 'tok', owner: 'o', repo: 'r',
+    fetch: async (url, init) => {
+      signal = init.signal;
+      return new Response(JSON.stringify({ object: { sha: 'abc' } }));
+    }
+  });
+  await github.getBranchHead('main');
+  assert.ok(signal instanceof AbortSignal);
+});
+
+test('si GitHub nunca responde, vence el tiempo y lanza GitHubError con estado 0', async () => {
+  const github = createGitHub({ token: 'tok', owner: 'o', repo: 'r', timeoutMs: 20, fetch: async (url, init) => hangs(init) });
+  await assert.rejects(github.getBranchHead('main'), (error) => error instanceof GitHubError && error.status === 0);
+});
+
+test('un AbortError o TimeoutError de fetch se convierte en GitHubError con estado 0', async () => {
+  for (const name of ['AbortError', 'TimeoutError']) {
+    const fetch = async () => { throw new DOMException('tiempo agotado', name); };
+    const github = createGitHub({ token: 'tok', owner: 'o', repo: 'r', fetch });
+    await assert.rejects(github.getBranchHead('main'), (error) => error instanceof GitHubError && error.status === 0);
+  }
+});

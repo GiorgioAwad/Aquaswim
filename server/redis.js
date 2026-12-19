@@ -2,8 +2,8 @@
   Cliente mínimo de Upstash Redis por su API REST, sin dependencias.
     command(['SET', 'clave', 'valor'])     → resultado
     pipeline([['INCR', 'a'], ['GET', 'b']]) → [resultado, resultado]
-  Cualquier falla (sin respuesta, error HTTP o error de un comando) lanza
-  RedisError, que la API convierte en "inténtalo en unos minutos".
+  Cada petición vence a los 10 s (timeoutMs). Cualquier falla (sin respuesta,
+  vencimiento, error HTTP o error de un comando) lanza RedisError, que la API convierte en "inténtalo en unos minutos".
 */
 
 export class RedisError extends Error {
@@ -13,7 +13,9 @@ export class RedisError extends Error {
   }
 }
 
-export function createRedis({ url, token, fetch = globalThis.fetch }) {
+export const DEFAULT_TIMEOUT_MS = 10_000;
+
+export function createRedis({ url, token, fetch = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const base = url.replace(/\/+$/, '');
 
   async function post(path, body) {
@@ -22,7 +24,8 @@ export function createRedis({ url, token, fetch = globalThis.fetch }) {
       response = await fetch(`${base}${path}`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs)
       });
     } catch (error) {
       throw new RedisError(`Redis no responde: ${error.message}`);

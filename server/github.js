@@ -16,7 +16,9 @@ export class GitHubError extends Error {
 const API = 'https://api.github.com';
 const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
 
-export function createGitHub({ token, owner, repo, fetch = globalThis.fetch }) {
+export const DEFAULT_TIMEOUT_MS = 10_000;
+
+export function createGitHub({ token, owner, repo, fetch = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS }) {
   const base = `${API}/repos/${owner}/${repo}`;
 
   async function call(method, path, body) {
@@ -31,7 +33,8 @@ export function createGitHub({ token, owner, repo, fetch = globalThis.fetch }) {
           'user-agent': 'aquaswim-panel',
           ...(body ? { 'content-type': 'application/json' } : {})
         },
-        body: body ? JSON.stringify(body) : undefined
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(timeoutMs)
       });
     } catch (error) {
       throw new GitHubError(0, `GitHub no responde: ${error.message}`);
