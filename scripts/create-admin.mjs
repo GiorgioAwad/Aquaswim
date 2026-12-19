@@ -5,7 +5,7 @@
   Uso: npm run admin:create -- <usuario> "<Nombre completo>"
 
   Lee las credenciales de Upstash del entorno o de .env.local. Para
-  descargarlas: vercel env pull .env.local
+  descargarlas: vercel env pull --environment=production .env.local
 */
 import { loadRedisConfig } from '../server/config.js';
 import { createRedis } from '../server/redis.js';

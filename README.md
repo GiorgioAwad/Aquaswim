@@ -97,9 +97,12 @@ Variables de entorno en Vercel:
 Crear el primer administrador:
 
 ```bash
-vercel env pull .env.local
+vercel env pull --environment=production .env.local
 npm run admin:create -- giorgio "Giorgio Awad"
 ```
+
+`.env.local` contiene `GITHUB_TOKEN` y las credenciales de Redis: bórralo
+después de crear el administrador.
 
 El script muestra una contraseña temporal, que se cambia en el primer inicio
 de sesión. Los demás usuarios los crea un administrador desde el panel. Nada
