@@ -310,6 +310,17 @@ test('rutas: 404, 405 y la forma reescrita por Vercel', async () => {
   assert.equal((await missing.json()).error, 'No se encontró esa versión.');
 });
 
+test('una plantilla de ruta no se acepta como segmento literal', async () => {
+  const { app, login } = await setup();
+  const cookie = await login();
+  const get = (path) => app(new Request(`${SITE}${path}`, { headers: { cookie } }));
+  assert.equal((await get('/api/users%2F%3Aid')).status, 404);
+  assert.equal((await get('/api?route=users/:id')).status, 404);
+  assert.equal((await get('/api/users/:id')).status, 404);
+  assert.equal((await get('/api?route=users&id=a%2Fb')).status, 404);
+  assert.equal((await get('/api/history/a%2Fb')).status, 404);
+});
+
 test('routeOf entiende la ruta directa y la reescrita', () => {
   const of = (path) => routeOf(new URL(`${SITE}${path}`));
   assert.deepEqual(of('/api/session'), ['session']);

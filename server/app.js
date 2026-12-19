@@ -175,6 +175,8 @@ export function routeOf(url) {
 }
 
 function matchRoute(segments) {
+  // Un segmento con «/» o «:» imitaría la plantilla de una ruta (users/:id).
+  if (segments?.some((segment) => segment.includes('/') || segment.includes(':'))) return null;
   if (segments?.length === 1 && Object.hasOwn(ROUTES, segments[0])) return { methods: ROUTES[segments[0]], id: null };
   const key = `${segments?.[0]}/:id`;
   if (segments?.length === 2 && Object.hasOwn(ROUTES, key)) return { methods: ROUTES[key], id: segments[1] };
