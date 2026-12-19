@@ -339,14 +339,46 @@ Variables de entorno:
    de 5 minutos. Ese endpoint lee los estados que Vercel reporta sobre el
    commit en GitHub. El panel muestra "Publicando…", luego "Publicado" con un
    enlace al sitio o "La publicación falló".
-6. Si todo sale bien, el panel limpia el borrador y el IndexedDB, y toma el
-   nuevo commit como `baseCommit`.
+6. En cuanto `/api/publish` responde `published`, `alreadyPublished` o
+   `unchanged`, el panel toma `commit` de la respuesta como nuevo
+   `baseCommit`. Limpiar el borrador y el IndexedDB sigue esperando a que el
+   despliegue llegue a `ready`. Así, "corregir y reintentar" tras un
+   despliegue fallido no da 409.
 
 **Si falla la compilación**, Vercel mantiene en línea la versión anterior, así
 que el sitio no se cae. El borrador sigue intacto para corregir y reintentar.
 
 **Historial**: "Restaurar" carga el `site.json` de esa publicación como
 borrador. No publica nada hasta que el usuario pulse "Publicar".
+
+#### Contrato de la API para el panel
+
+- `/api/publish` devuelve `{ status: 'published', commit, summary }`,
+  `{ status: 'alreadyPublished', commit }` o `{ status: 'unchanged', commit }`
+  (los dos últimos sin `summary`). El panel consulta `/api/publish/<commit>`
+  en los tres casos.
+- Los errores tienen la forma `{ error, code?, errors? }`, con `error` en
+  español listo para mostrar. Códigos existentes: `unauthenticated` (401),
+  `mustChangePassword` y `forbidden` y `badOrigin` (403), `invalidCredentials`
+  (401), `wrongPassword` (400), `weakPassword` (422), `rateLimited` (429),
+  `conflict` (409, al publicar), `unavailable` (503, GitHub o Redis caídos),
+  `internal` (500) y `notConfigured` (500, faltan variables de entorno). Otros
+  4xx no llevan `code` (400, 404, 405, 409 de usuario repetido, 413, 415,
+  422 de usuario o contenido): el panel decide por el estado HTTP.
+- Los 422 de `/api/publish` traen `errors: [{ path, message }]`. Los `path`
+  tienen la forma `sections.N.campo.M.image` (índice de sección, campo, índice
+  de elemento de lista y subcampo). El error del render de prueba tiene
+  `path: ''`.
+- Cualquier respuesta que no sea JSON (504 o 413 de Vercel, la página de
+  protección de despliegues) se muestra como el mensaje genérico "No se pudo
+  publicar, inténtalo en unos minutos".
+- `GET /api/content` devuelve el `site.json` tal como está en el repositorio,
+  sin normalizar. El panel aplica `normalizeContent` a ambos lados antes de
+  contar cambios.
+- Desarrollo local: la cookie es `Secure`. Los navegadores la aceptan en
+  `http://localhost`, pero no desde un teléfono por la IP de la red local. El
+  middleware de Vite tendrá que construir un `Request` web a partir del `req`
+  de Node para llamar a `createApp`.
 
 ### 7. Manejo de errores
 
