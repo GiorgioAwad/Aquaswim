@@ -7,7 +7,7 @@
        un intento anterior);
     3. arma un árbol con site.json y las imágenes nuevas que el contenido usa,
        crea el commit y mueve la rama sin forzar (409 si avanzó);
-    4. registra autor, fecha, commit y resumen en Redis.
+    4. registra autor, fecha, commit y resumen en Redis, en la lista de su rama.
   El nombre de quien publica queda solo en Redis, no en el repositorio público.
 */
 import {
@@ -18,7 +18,8 @@ import { HttpError } from './http.js';
 import { uploadKey } from './images.js';
 
 export const CONTENT_PATH = 'content/site.json';
-export const PUBLISH_LOG = 'publishes';
+/** Historial por rama: Producción y Preview comparten la misma base Redis. */
+export const publishLog = (branch) => `publishes:${branch}`;
 export const PUBLISH_LOG_SIZE = 50;
 export const COMMIT_AUTHOR = { name: 'Panel Aquaswim', email: 'panel@corporacionaquaswim.com' };
 
@@ -114,8 +115,8 @@ export async function publish(body, { github, redis, branch, user, now = () => n
   const entry = { commit, username: user.username, name: user.name, date: now().toISOString(), summary };
   try {
     await redis.pipeline([
-      ['LPUSH', PUBLISH_LOG, JSON.stringify(entry)],
-      ['LTRIM', PUBLISH_LOG, 0, PUBLISH_LOG_SIZE - 1]
+      ['LPUSH', publishLog(branch), JSON.stringify(entry)],
+      ['LTRIM', publishLog(branch), 0, PUBLISH_LOG_SIZE - 1]
     ]);
   } catch (error) {
     console.error('[api] no se pudo registrar la publicación', commit, error);
@@ -123,7 +124,7 @@ export async function publish(body, { github, redis, branch, user, now = () => n
   return { status: 'published', commit, summary };
 }
 
-export async function listPublishes(redis) {
-  const raws = await redis.command(['LRANGE', PUBLISH_LOG, 0, PUBLISH_LOG_SIZE - 1]);
+export async function listPublishes(redis, branch) {
+  const raws = await redis.command(['LRANGE', publishLog(branch), 0, PUBLISH_LOG_SIZE - 1]);
   return raws.map((raw) => JSON.parse(raw));
 }

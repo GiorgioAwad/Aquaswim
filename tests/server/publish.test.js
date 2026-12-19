@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { publish, changeSummary, listPublishes, CONTENT_PATH, PUBLISH_LOG, COMMIT_AUTHOR } from '../../server/publish.js';
+import { publish, changeSummary, listPublishes, CONTENT_PATH, publishLog, COMMIT_AUTHOR } from '../../server/publish.js';
 import { storeImage } from '../../server/images.js';
 import { RedisError } from '../../server/redis.js';
 import { normalizeContent, serializeContent } from '../../src/content/schema.js';
@@ -39,7 +39,7 @@ test('publica: commit con site.json, autor genérico y registro en Redis', async
   assert.deepEqual(commit.parents, [base]);
   assert.match(commit.message, /Portada/);
   assert.ok(!commit.message.includes(USER.name), 'el nombre de quien publica no va al repositorio público');
-  assert.deepEqual(await listPublishes(redis), [
+  assert.deepEqual(await listPublishes(redis, 'main'), [
     { commit: result.commit, username: 'ana', name: 'Ana', date: '2026-12-18T15:00:00.000Z', summary: ['Portada'] }
   ]);
 });
@@ -161,12 +161,21 @@ test('no acepta un blob que no pasó por la subida de imágenes', async () => {
 test('el registro guarda solo las últimas 50 publicaciones', async () => {
   const { redis, deps, base } = setup();
   for (let index = 0; index < 50; index += 1) {
-    await redis.command(['LPUSH', PUBLISH_LOG, JSON.stringify({ commit: `viejo-${index}` })]);
+    await redis.command(['LPUSH', publishLog('main'), JSON.stringify({ commit: `viejo-${index}` })]);
   }
   const result = await publish({ content: edited(), baseCommit: base }, deps);
-  const log = await listPublishes(redis);
+  const log = await listPublishes(redis, 'main');
   assert.equal(log.length, 50);
   assert.equal(log[0].commit, result.commit);
+});
+
+test('dos ramas no mezclan su historial', async () => {
+  const { github, redis, deps, base } = setup();
+  const result = await publish({ content: edited(), baseCommit: base }, deps);
+  assert.equal((await listPublishes(redis, 'main'))[0].commit, result.commit);
+  assert.deepEqual(await listPublishes(redis, 'preview'), []);
+  assert.ok(redis.keys().includes('publishes:main'));
+  assert.ok(!redis.keys().includes('publishes'));
 });
 
 test('si falla el registro en Redis, la publicación cuenta igual', async (t) => {

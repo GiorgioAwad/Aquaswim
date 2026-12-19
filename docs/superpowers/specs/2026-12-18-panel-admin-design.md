@@ -224,7 +224,9 @@ en él.
 - `upload:<sha del blob>`: ruta de una imagen subida, por 24 horas. Publicar
   solo acepta imágenes anotadas así.
 - `ratelimit:*`: contadores de intentos fallidos.
-- `publishes`: lista con autor, fecha, commit y resumen.
+- `publishes:<rama>`: lista con autor, fecha, commit y resumen de esa rama
+  (Producción y Preview comparten la base Upstash, así que cada rama lleva su
+  propio historial).
 
 **Roles**:
 

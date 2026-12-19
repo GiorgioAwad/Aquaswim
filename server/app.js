@@ -129,7 +129,7 @@ function requireSha(id) {
 
 const getDeployStatus = async ({ id, github }) => json(200, await deployStatus(github, requireSha(id)));
 
-const getHistory = async ({ redis }) => json(200, { publishes: await listPublishes(redis) });
+const getHistory = async ({ redis, branch }) => json(200, { publishes: await listPublishes(redis, branch) });
 
 async function getHistoryContent({ id, github }) {
   const file = await github.getFile(CONTENT_PATH, requireSha(id));
