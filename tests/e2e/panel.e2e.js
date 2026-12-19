@@ -122,3 +122,43 @@ test('oculta una sección y agrega un programa con foto que sigue ahí al recarg
   await items.last().locator('.image-thumb[src^="blob:"]').waitFor();
   await context.close();
 });
+
+test('la vista previa muestra los cambios y saca del menú una sección oculta', async () => {
+  const { context, page } = await openPanel();
+  const preview = page.frameLocator('.preview-frame');
+  await page.getByLabel('Título, primera línea', { exact: true }).fill('Nadamos contigo');
+  await waitForText(preview.locator('#hero-title'), 'Nadamos contigo');
+  const navLink = preview.locator('.main-nav a[href="#programas"]').first();
+  await navLink.waitFor();
+  await page.getByRole('button', { name: 'Ocultar Programas' }).click();
+  await navLink.waitFor({ state: 'detached' });
+  await context.close();
+});
+
+test('un clic en la vista previa abre el formulario de esa sección', async () => {
+  const { context, page } = await openPanel();
+  const team = page.frameLocator('.preview-frame').locator('#equipo');
+  await team.waitFor();
+  await team.dispatchEvent('click');
+  await waitForText(page.locator('.form-title'), 'Equipo');
+  await context.close();
+});
+
+test('en el celular, editar y la vista previa van en pestañas', async () => {
+  const { context, page } = await openPanel({ viewport: { width: 390, height: 844 } });
+  const list = page.locator('.pane-sections');
+  const form = page.locator('.pane-form');
+  await list.waitFor();
+  assert.equal(await form.isVisible(), false);
+  await page.getByRole('button', { name: 'Equipo', exact: true }).click();
+  await waitForText(page.locator('.form-title'), 'Equipo');
+  assert.equal(await list.isVisible(), false);
+  await page.getByRole('button', { name: 'Volver a las secciones' }).click();
+  await list.waitFor();
+  await page.getByRole('tab', { name: 'Vista previa' }).click();
+  await page.frameLocator('.preview-frame').locator('#hero-title').waitFor();
+  assert.equal(await list.isVisible(), false);
+  await page.getByRole('tab', { name: 'Editar' }).click();
+  await list.waitFor();
+  await context.close();
+});

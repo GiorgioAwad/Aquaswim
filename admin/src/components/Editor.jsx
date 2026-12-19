@@ -20,6 +20,7 @@ import { LoginForm } from './LoginForm.jsx';
 import { PasswordForm } from './PasswordForm.jsx';
 import { SectionList } from './SectionList.jsx';
 import { SectionForm } from './SectionForm.jsx';
+import { PreviewPane } from './PreviewPane.jsx';
 
 const drafts = createDraftStore(window.localStorage);
 const imageStore = createImageStore();
@@ -32,6 +33,8 @@ export function Editor({ api, user, onLogout }) {
   const [relogin, setRelogin] = useState(null);
   const [selection, setSelection] = useState({ kind: 'section', type: 'hero' });
   const [imageUrls, setImageUrls] = useState({});
+  const [tab, setTab] = useState('edit');
+  const [mobilePane, setMobilePane] = useState('list');
   const pendingLogin = useRef(null);
 
   // Si varias peticiones vencen a la vez, todas esperan el mismo reingreso.
@@ -95,6 +98,19 @@ export function Editor({ api, user, onLogout }) {
     });
   };
 
+  // Elegir algo abre su formulario; en el celular, también cambia de pestaña.
+  const select = (next) => {
+    setSelection(next);
+    setTab('edit');
+    setMobilePane('form');
+  };
+  const pick = (target) => {
+    if (target.kind === 'settings') return select(target);
+    const type = state.draft.sections[target.index]?.type;
+    if (type) select({ kind: 'section', type });
+    return undefined;
+  };
+
   const discard = () => {
     dispatch({ type: 'discard' });
     keepImages(imagePaths(state.published.content)).catch(() => {});
@@ -129,6 +145,9 @@ export function Editor({ api, user, onLogout }) {
     );
   }
 
+  const focused = selection.kind === 'section' ? state.draft.sections.findIndex((item) => item.type === selection.type) : -1;
+  const focusIndex = focused >= 0 ? focused : null;
+
   return (
     <div class="editor">
       <TopBar
@@ -140,9 +159,17 @@ export function Editor({ api, user, onLogout }) {
         onLogout={onLogout}
       />
       {notice && <p class="notice" role="status">{notice} <button class="button-link" type="button" onClick={() => setNotice('')}>Cerrar</button></p>}
-      <div class="workspace">
+      <div class="mobile-tabs" role="tablist" aria-label="Modo">
+        <button class={`button${tab === 'edit' ? ' is-active' : ''}`} type="button" role="tab" aria-selected={String(tab === 'edit')} onClick={() => setTab('edit')}>
+          Editar
+        </button>
+        <button class={`button${tab === 'preview' ? ' is-active' : ''}`} type="button" role="tab" aria-selected={String(tab === 'preview')} onClick={() => setTab('preview')}>
+          Vista previa
+        </button>
+      </div>
+      <div class="workspace" data-tab={tab} data-mobile-pane={mobilePane}>
         <aside class="pane pane-sections">
-          <SectionList content={state.draft} selection={selection} issues={issues} onSelect={setSelection} dispatch={dispatch} />
+          <SectionList content={state.draft} selection={selection} issues={issues} onSelect={select} dispatch={dispatch} />
         </aside>
         <main class="pane pane-form">
           <SectionForm
@@ -152,10 +179,11 @@ export function Editor({ api, user, onLogout }) {
             dispatch={dispatch}
             imageUrls={imageUrls}
             onImageAdded={addImage}
+            onBack={() => setMobilePane('list')}
           />
         </main>
         <section class="pane pane-preview" aria-label="Vista previa">
-          <p class="pane-empty">La vista previa llega en el siguiente paso.</p>
+          <PreviewPane content={state.draft} imageUrls={imageUrls} focusIndex={focusIndex} onPick={pick} />
         </section>
       </div>
       {dialog === 'discard' && (
