@@ -1,9 +1,10 @@
 /*
   Publicación desde el panel:
     1. normaliza, valida y renderiza en seco el contenido (422 si falla);
-    2. compara la cabeza de la rama con la versión de partida: si otra persona
-       publicó, responde 409, salvo que la cabeza ya tenga este mismo
-       contenido (se perdió la respuesta de un intento anterior);
+    2. compara la cabeza de la rama con la versión de partida: si la rama
+       avanzó, responde 409 solo si site.json cambió desde esa versión, salvo
+       que la cabeza ya tenga este mismo contenido (se perdió la respuesta de
+       un intento anterior);
     3. arma un árbol con site.json y las imágenes nuevas que el contenido usa,
        crea el commit y mueve la rama sin forzar (409 si avanzó);
     4. registra autor, fecha, commit y resumen en Redis.
@@ -84,7 +85,9 @@ export async function publish(body, { github, redis, branch, user, now = () => n
   const current = file ? normalizeContent(JSON.parse(file.text)) : null;
   if (head !== baseCommit) {
     if (current && same(current, content)) return { status: 'alreadyPublished', commit: head };
-    throw conflict();
+    // La rama avanzó: solo es conflicto si site.json cambió desde la versión de partida.
+    const base = await github.getFile(CONTENT_PATH, baseCommit);
+    if (!base || !file || base.sha !== file.sha) throw conflict();
   }
   if (current && same(current, content)) return { status: 'unchanged', commit: head };
 

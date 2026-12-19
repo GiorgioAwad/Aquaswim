@@ -322,7 +322,10 @@ Variables de entorno:
       - Si el `site.json` de la cabeza es igual a `content`, responde
         `alreadyPublished`. Es el caso en que se perdió la respuesta de un
         intento anterior.
-      - Si no, responde 409 (conflicto).
+      - Si no, lee el `site.json` de `baseCommit`. Responde 409 (conflicto)
+        solo si ese archivo cambió entre `baseCommit` y la cabeza (o
+        `baseCommit` no existe o no lo tiene). Si la rama avanzó pero
+        `site.json` es el mismo, publica sobre la nueva cabeza.
    3. Con la API Git Data crea un árbol sobre la cabeza con
       `content/site.json` y cada imagen en `public/uploads/`, luego el commit,
       y actualiza la rama sin forzar. Si la actualización falla porque la rama

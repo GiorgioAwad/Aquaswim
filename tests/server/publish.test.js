@@ -5,7 +5,7 @@ import { storeImage } from '../../server/images.js';
 import { RedisError } from '../../server/redis.js';
 import { normalizeContent, serializeContent } from '../../src/content/schema.js';
 import { createFakeRedis } from '../fakes/redis.js';
-import { createSiteRepo } from '../fakes/github.js';
+import { createSiteRepo, createFakeGitHub } from '../fakes/github.js';
 import { loadSite, section, sectionIndex } from '../helpers.js';
 
 const USER = { username: 'ana', name: 'Ana' };
@@ -70,12 +70,39 @@ test('sin versión de partida responde 400', async () => {
   await assert.rejects(publish(null, deps), { status: 400 });
 });
 
-test('si otra persona publicó antes, responde 409', async () => {
+test('si la rama avanzó sin tocar site.json, publica sobre la nueva cabeza', async () => {
   const { github, deps, base } = setup();
-  const external = github.pushExternal({ 'README.md': 'cambio' });
+  const external = github.pushExternal({ 'styles.css': 'body {}' });
+  const result = await publish({ content: edited(), baseCommit: base }, deps);
+  assert.equal(result.status, 'published');
+  assert.equal(github.head(), result.commit);
+  assert.deepEqual(github.commitInfo(result.commit).parents, [external]);
+  const paths = await github.getTreePaths((await github.getCommit(result.commit)).tree);
+  assert.ok(paths.has('styles.css'), 'conserva el cambio externo');
+});
+
+test('si la rama avanzó cambiando site.json, sigue dando 409', async () => {
+  const { github, deps, base } = setup();
+  const other = loadSite();
+  section(other, 'hero').titleLine1 = 'Otro título';
+  const external = github.pushExternal({ [CONTENT_PATH]: serializeContent(normalizeContent(other)) });
   await assert.rejects(publish({ content: edited(), baseCommit: base }, deps), (error) =>
     error.status === 409 && error.details.code === 'conflict');
   assert.equal(github.head(), external);
+});
+
+test('si baseCommit no existe o no tiene site.json, responde 409', async () => {
+  const { github, deps } = setup();
+  github.pushExternal({ 'styles.css': 'body {}' });
+  const unknown = 'a'.repeat(40);
+  await assert.rejects(publish({ content: edited(), baseCommit: unknown }, deps), { status: 409 });
+  const bare = createFakeGitHub({ files: { 'README.md': 'x' } });
+  const bareBase = bare.head();
+  bare.pushExternal({ [CONTENT_PATH]: serializeContent(loadSite()) });
+  await assert.rejects(
+    publish({ content: edited(), baseCommit: bareBase }, { ...deps, github: bare }),
+    { status: 409 }
+  );
 });
 
 test('si la respuesta anterior se perdió, responde alreadyPublished', async () => {
