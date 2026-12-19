@@ -46,6 +46,9 @@ https://www.corporacionaquaswim.com. Cada push a `main` en
 | `vite-plugin-content.js` | Inyecta ese HTML en `index.html` al compilar y en desarrollo |
 | `api/index.js` | Única función de Vercel: la API del panel |
 | `server/` | Código de la API: sesiones, usuarios, Redis, GitHub y publicación |
+| `admin/` | El panel (`/admin`, con Preact) y su página de vista previa |
+| `src/content/changes.js` | Qué secciones cambiaron entre dos versiones del contenido |
+| `vite-plugin-panel-dev.js` | En `npm run dev`, la API del panel sobre Redis y GitHub en memoria |
 | `styles.css` | Layout, color, tipografía y componentes |
 | `motion.css` | Sistema de movimiento: reveal, hover en plano, cáusticas y burbujas |
 | `script.js` | Navegación, contadores, formulario |
@@ -76,9 +79,52 @@ Los efectos de cursor solo se registran en dispositivos con puntero fino y
 `prefers-reduced-motion: reduce` los desactiva por completo. El diseño del
 sistema está en `docs/superpowers/specs/`.
 
+## Panel de administración
+
+En `/admin`, el personal de Aquaswim edita todo el contenido del sitio sin
+tocar código. Puede cambiar textos, imágenes, programas, reels y enlaces,
+reordenar u ocultar secciones y editar los ajustes generales. Mientras edita,
+ve la web real en una vista previa en vivo, en escritorio y en celular.
+
+- **Borrador.** Los cambios quedan como borrador en el navegador de cada
+  persona, también las fotos elegidas, hasta que los publica. Cerrar la
+  pestaña no los pierde.
+- **Publicar.** Valida el contenido, sube las imágenes y hace un commit en
+  GitHub. Vercel actualiza la web en uno o dos minutos, y el panel avisa
+  cuando termina.
+- **Conflictos.** Si otra persona publicó mientras tanto, el panel no pisa su
+  trabajo: ofrece descargar el borrador o cargar la versión nueva.
+- **Historial.** Lista las publicaciones hechas desde el panel y permite
+  restaurar cualquiera en el borrador.
+- **Usuarios.** Un administrador los crea y los elimina, y les da contraseñas
+  temporales. Un editor solo edita y publica.
+
+Probar el panel en local, sin credenciales:
+
+```bash
+npm run dev
+```
+
+Abre `http://localhost:5173/admin/` y entra con `admin` / `panel-de-prueba`
+(administrador) o `editor` / `editor-de-prueba` (editor). En desarrollo, la
+API usa un Redis y un GitHub en memoria (`tests/fakes/backend.js`): publicar
+no toca el repositorio real y todo se reinicia al detener el servidor. Si
+entras desde un teléfono por la IP de la red local, el inicio de sesión no
+funciona, porque la cookie de sesión exige HTTPS. En el teléfono, prueba con
+una vista previa de Vercel.
+
+Pruebas del panel:
+
+- `npm test` corre la lógica del panel, junto con el resto de las pruebas.
+- `npm run test:e2e` abre Chrome y recorre el panel de punta a punta: entrar,
+  editar, ver la vista previa, publicar, resolver un conflicto, restaurar
+  desde el historial y crear usuarios. Busca Chrome en
+  `C:\Program Files\Google\Chrome\Application\chrome.exe`; en otro sistema,
+  indica la ruta con `CHROME_PATH`.
+
 ## API del panel
 
-El panel de administración (`/admin`, en construcción) usa una API propia en
+El panel de administración (`/admin`) usa una API propia en
 `/api`. Es una sola función de Vercel (`api/index.js`); `vercel.json` le envía
 todas las rutas de `/api` y `server/app.js` las reparte. Publicar desde el
 panel hace un commit a GitHub con `content/site.json` y las imágenes nuevas

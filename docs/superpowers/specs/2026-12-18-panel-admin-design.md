@@ -420,11 +420,13 @@ borrador. No publica nada hasta que el usuario pulse "Publicar".
 ```text
 content/site.json          contenido del sitio
 src/content/schema.js      esquema compartido (panel y servidor)
+src/content/changes.js     resumen de cambios (panel y servidor)
 src/render/                renderPage y una función por sección
 vite-plugin-content.js     inyecta el render en index.html y actualiza el sitemap
 admin/index.html           entrada del panel
 admin/preview.html         página de vista previa
-admin/src/                 app Preact del panel
+admin/src/                 app Preact del panel y script de la vista previa
+vite-plugin-panel-dev.js   API del panel en memoria para npm run dev
 api/index.js               función única de Vercel
 server/                    auth, sesiones, redis, github, publicación
 scripts/create-admin.mjs   crea el primer administrador

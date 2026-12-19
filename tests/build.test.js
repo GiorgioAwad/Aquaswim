@@ -4,7 +4,7 @@
 */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,4 +28,11 @@ test('el build genera el panel sin mezclar sus scripts con la página pública',
   assert.ok(!preview.includes('<!--content:sprite-->'));
   for (const file of scriptsOf(preview)) assert.ok(!siteScripts.has(file), `${file} se carga también en la página pública`);
   for (const file of scriptsOf(admin)) assert.ok(!siteScripts.has(file), `${file} se carga también en la página pública`);
+  // El backend de prueba y sus contraseñas solo existen en `npm run dev`.
+  for (const file of readdirSync(outDir, { recursive: true })) {
+    const path = join(outDir, file);
+    if (statSync(path).isFile() && /\.(js|html)$/.test(file)) {
+      assert.ok(!readFileSync(path, 'utf8').includes('panel-de-prueba'), `${file} contiene datos de prueba`);
+    }
+  }
 });
