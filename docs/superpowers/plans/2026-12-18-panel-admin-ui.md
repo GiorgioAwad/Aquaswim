@@ -1593,7 +1593,7 @@ export async function withSession(action, relogin) {
 ```js
 /* Textos con formato que muestra el panel. */
 
-const DATE = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' });
+const DATE = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
 export const formatDate = (iso) => DATE.format(new Date(iso));
 
