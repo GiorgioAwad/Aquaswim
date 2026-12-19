@@ -436,6 +436,9 @@ export default defineConfig({
   esbuild: { jsx: 'automatic', jsxImportSource: 'preact' },
   optimizeDeps: { include: ['preact', 'preact/hooks', 'preact/jsx-runtime', 'preact/jsx-dev-runtime'] },
   build: {
+    // Con dos entradas, Vite pondría el polyfill de modulepreload en un chunk compartido
+    // entre la página pública y el panel. La página pública no usa import() dinámico.
+    modulePreload: { polyfill: false },
     rollupOptions: {
       input: {
         main: page('./index.html'),
