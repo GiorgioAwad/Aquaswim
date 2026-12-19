@@ -23,5 +23,9 @@ test('el build genera el panel sin mezclar sus scripts con la página pública',
   assert.ok(admin.includes('noindex, nofollow'));
   const siteScripts = scriptsOf(site);
   assert.ok(siteScripts.size > 0);
+  const preview = readFileSync(join(outDir, 'admin/preview.html'), 'utf8');
+  assert.ok(preview.includes('<svg class="svg-sprite"'));
+  assert.ok(!preview.includes('<!--content:sprite-->'));
+  for (const file of scriptsOf(preview)) assert.ok(!siteScripts.has(file), `${file} se carga también en la página pública`);
   for (const file of scriptsOf(admin)) assert.ok(!siteScripts.has(file), `${file} se carga también en la página pública`);
 });

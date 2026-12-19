@@ -4,7 +4,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import contentPlugin, { loadContent, injectContent, stampSitemap, HEAD_MARK, BODY_MARK } from '../vite-plugin-content.js';
+import contentPlugin, {
+  loadContent, injectContent, stampSitemap, extractSprite, injectSprite, HEAD_MARK, BODY_MARK, SPRITE_MARK
+} from '../vite-plugin-content.js';
 import { loadSite } from './helpers.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -72,4 +74,27 @@ test('closeBundle fecha el sitemap solo al compilar', () => {
   assert.equal(readFileSync(sitemap, 'utf8'), '<lastmod>2000-01-01</lastmod>');
   pluginFor('build', outDir).closeBundle();
   assert.equal(readFileSync(sitemap, 'utf8'), `<lastmod>${new Date().toISOString().slice(0, 10)}</lastmod>`);
+});
+
+const readRoot = (file) => readFileSync(join(ROOT, file), 'utf8');
+
+test('extractSprite toma el sprite de íconos de index.html', () => {
+  const sprite = extractSprite(readRoot('index.html'));
+  assert.ok(sprite.startsWith('<svg class="svg-sprite"'));
+  assert.ok(sprite.endsWith('</svg>'));
+  assert.ok(sprite.includes('id="icon-whatsapp"'));
+  assert.throws(() => extractSprite('<html></html>'), /sprite/);
+  assert.throws(() => injectSprite('<html></html>', sprite), /marcador/);
+});
+
+test('la vista previa del panel recibe el sprite del sitio', () => {
+  const plugin = pluginFor('build');
+  const html = plugin.transformIndexHtml.handler(`<body>${SPRITE_MARK}<div id="preview-root"></div></body>`, { path: '/admin/preview.html' });
+  assert.ok(html.includes('<svg class="svg-sprite"'));
+  assert.ok(!html.includes(SPRITE_MARK));
+});
+
+test('la vista previa carga las mismas fuentes que la página pública', () => {
+  const fonts = (file) => readRoot(file).match(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/)[0];
+  assert.equal(fonts('admin/preview.html'), fonts('index.html'));
 });

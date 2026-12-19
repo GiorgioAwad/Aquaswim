@@ -16,7 +16,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: page('./index.html'),
-        admin: page('./admin/index.html')
+        admin: page('./admin/index.html'),
+        preview: page('./admin/preview.html')
       }
     }
   },

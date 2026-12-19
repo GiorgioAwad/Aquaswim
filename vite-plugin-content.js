@@ -20,6 +20,19 @@ import { validateContent } from './src/content/schema.js';
 
 export const HEAD_MARK = '<!--content:head-->';
 export const BODY_MARK = '<!--content:body-->';
+export const SPRITE_MARK = '<!--content:sprite-->';
+
+/** El sprite de íconos vive una sola vez, en index.html; la vista previa del panel lo copia de ahí. */
+export function extractSprite(html) {
+  const match = /<svg class="svg-sprite"[\s\S]*?<\/svg>/.exec(html);
+  if (!match) throw new Error('index.html no tiene el sprite de íconos (<svg class="svg-sprite">).');
+  return match[0];
+}
+
+export function injectSprite(html, sprite) {
+  if (!html.includes(SPRITE_MARK)) throw new Error(`La vista previa no tiene el marcador ${SPRITE_MARK}.`);
+  return html.replace(SPRITE_MARK, () => sprite);
+}
 
 export function loadContent(file) {
   const content = JSON.parse(readFileSync(file, 'utf8'));
@@ -46,19 +59,22 @@ export default function contentPlugin({ file = 'content/site.json' } = {}) {
   let outDir;
   let contentFile;
   let command;
+  let indexFile;
   return {
     name: 'aquaswim-content',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
       contentFile = resolve(config.root, file);
       command = config.command;
+      indexFile = resolve(config.root, 'index.html');
     },
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        // Solo la página pública; el panel (/admin/index.html) tendrá su propia entrada.
-        if (ctx.path !== '/index.html') return html;
-        return injectContent(html, loadContent(contentFile));
+        if (ctx.path === '/index.html') return injectContent(html, loadContent(contentFile));
+        if (ctx.path === '/admin/preview.html') return injectSprite(html, extractSprite(readFileSync(indexFile, 'utf8')));
+        // El panel (/admin/index.html) no lleva contenido del sitio.
+        return html;
       }
     },
     configureServer(server) {
