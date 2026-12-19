@@ -162,3 +162,94 @@ test('en el celular, editar y la vista previa van en pestañas', async () => {
   await list.waitFor();
   await context.close();
 });
+
+async function publishAndWait(page) {
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  const done = page.getByRole('dialog', { name: 'Publicado', exact: true });
+  await done.waitFor({ timeout: 30000 });
+  await done.getByRole('button', { name: 'Listo' }).click();
+}
+
+test('un editor no ve la gestión de usuarios', async () => {
+  const { context, page } = await openPanel({ user: DEV_USERS.editor });
+  await page.locator('.menu > button').click();
+  await page.getByRole('menuitem', { name: 'Cerrar sesión' }).waitFor();
+  assert.equal(await page.getByRole('menuitem', { name: 'Usuarios' }).count(), 0);
+  await context.close();
+});
+
+test('un administrador crea un usuario, que cambia su contraseña al entrar', async () => {
+  const admin = await openPanel();
+  await admin.page.locator('.menu > button').click();
+  await admin.page.getByRole('menuitem', { name: 'Usuarios' }).click();
+  const dialog = admin.page.getByRole('dialog', { name: 'Usuarios' });
+  await dialog.getByLabel('Usuario', { exact: true }).fill('ana');
+  await dialog.getByLabel('Nombre', { exact: true }).fill('Ana Prueba');
+  await dialog.getByRole('button', { name: 'Crear usuario' }).click();
+  const password = (await dialog.locator('.temp-password').textContent()).trim();
+  await waitForText(dialog.locator('.user-item'), 'Ana Prueba');
+  await admin.context.close();
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${BASE}/admin/`);
+  await login(page, { username: 'ana', password });
+  await page.getByLabel('Contraseña actual', { exact: true }).fill(password);
+  await page.getByLabel('Contraseña nueva', { exact: true }).fill('ana-clave-segura-1');
+  await page.getByLabel('Repite la contraseña nueva', { exact: true }).fill('ana-clave-segura-1');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await waitForText(page.locator('.topbar-status'), 'Todo publicado');
+  await context.close();
+});
+
+test('si alguien publicó mientras editabas, ofrece descargar el borrador o cargar la versión nueva', async () => {
+  const first = await openPanel();
+  const second = await openPanel();
+  await first.page.getByLabel('Antetítulo', { exact: true }).fill('Publicado por la primera persona');
+  await publishAndWait(first.page);
+
+  await second.page.getByLabel('Antetítulo', { exact: true }).fill('Cambio de la segunda persona');
+  await second.page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  const dialog = second.page.getByRole('dialog', { name: 'Alguien publicó cambios' });
+  await waitForText(dialog, 'mientras editabas');
+  const download = second.page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Descargar mi borrador' }).click();
+  assert.match((await download).suggestedFilename(), /^borrador-aquaswim-\d{4}-\d{2}-\d{2}\.json$/);
+  await dialog.getByRole('button', { name: 'Descartar mi borrador y cargar la versión nueva' }).click();
+  await waitForText(second.page.locator('.topbar-status'), 'Todo publicado');
+  assert.equal(await second.page.getByLabel('Antetítulo', { exact: true }).inputValue(), 'Publicado por la primera persona');
+  await first.context.close();
+  await second.context.close();
+});
+
+test('publica una imagen nueva aunque la sesión venza en medio', async () => {
+  const { context, page } = await openPanel();
+  await page.getByLabel('Imagen de fondo', { exact: true }).setInputFiles(join(ROOT, 'public/media/pool.webp'));
+  await page.locator('.image-thumb[src^="blob:"]').waitFor();
+  await context.clearCookies();
+  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+  const relogin = page.getByRole('dialog', { name: 'Tu sesión venció' });
+  await relogin.getByLabel('Contraseña', { exact: true }).fill(DEV_USERS.admin.password);
+  await relogin.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('dialog', { name: 'Publicado', exact: true }).waitFor({ timeout: 30000 });
+
+  const { content } = await (await page.request.get(`${BASE}/api/content`)).json();
+  const image = content.sections.find((item) => item.type === 'hero').image;
+  assert.match(image, /^\/uploads\/[0-9a-f]{32}\.webp$/);
+  const served = await page.request.get(`${BASE}${image}`);
+  assert.equal(served.status(), 200);
+  assert.equal(served.headers()['content-type'], 'image/webp');
+  await context.close();
+});
+
+test('el historial restaura una versión anterior en el borrador', async () => {
+  const { context, page } = await openPanel();
+  await page.getByRole('button', { name: 'Historial' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Historial de publicaciones' });
+  const items = dialog.locator('.history-item');
+  await items.nth(1).waitFor();
+  await items.last().getByRole('button', { name: 'Restaurar' }).click();
+  await waitForText(page.locator('.notice'), 'Se cargó en tu borrador');
+  await waitForText(page.locator('.topbar-status'), '1 cambio sin publicar');
+  await context.close();
+});
