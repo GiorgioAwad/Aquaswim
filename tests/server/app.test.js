@@ -5,6 +5,7 @@ import { createUserStore } from '../../server/users.js';
 import { RedisError } from '../../server/redis.js';
 import { createFakeRedis, createClock } from '../fakes/redis.js';
 import { createSiteRepo } from '../fakes/github.js';
+import { serializeContent, normalizeContent } from '../../src/content/schema.js';
 import { loadSite, section } from '../helpers.js';
 
 const SITE = 'https://www.corporacionaquaswim.com';
@@ -164,6 +165,60 @@ test('eliminar un usuario cierra sus sesiones; nadie se elimina a sí mismo', as
   assert.equal((await call('DELETE', 'users/ana', { cookie: admin })).status, 404);
 });
 
+test('la cookie de un usuario eliminado da 401 y su sesión ya no está en Redis', async () => {
+  const { call, login, redis } = await setup();
+  const admin = await login();
+  const editor = await login('ana');
+  assert.ok(redis.keys().some((key) => key.startsWith('session:')));
+  await call('DELETE', 'users/ana', { cookie: admin });
+  assert.equal((await call('GET', 'session', { cookie: editor })).status, 401);
+  assert.deepEqual(redis.keys().filter((key) => key.startsWith('session:')).length, 1, 'solo queda la del administrador');
+  assert.ok(!redis.keys().includes('user-sessions:ana'));
+});
+
+test('autenticar con una sesión huérfana la destruye', async () => {
+  const { call, login, redis, users } = await setup();
+  const editor = await login('ana');
+  await users.remove('ana');
+  assert.ok(redis.keys().some((key) => key.startsWith('session:')));
+  assert.equal((await call('GET', 'session', { cookie: editor })).status, 401);
+  assert.equal(redis.keys().filter((key) => key.startsWith('session:')).length, 0);
+});
+
+test('al recrear un nombre eliminado, la cookie vieja no autentica', async () => {
+  const { call, login, redis, users } = await setup();
+  const admin = await login();
+  const old = await login('ana');
+  await users.remove('ana');
+  const created = await call('POST', 'users', { cookie: admin, body: { username: 'ana', name: 'Ana', role: 'editor' } });
+  assert.equal(created.status, 201);
+  assert.equal((await call('GET', 'session', { cookie: old })).status, 401);
+  assert.ok(!redis.keys().includes('user-sessions:ana'));
+});
+
+test('eliminar cierra las sesiones antes de borrar: si falla, el usuario sigue y se puede reintentar', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const { call, login, redis, github, users } = await setup();
+  const admin = await login();
+  const editor = await login('ana');
+  let failing = true;
+  const flaky = {
+    ...redis,
+    command: async (args) => {
+      if (failing && args[0] === 'SMEMBERS') throw new RedisError('caído');
+      return redis.command(args);
+    }
+  };
+  const app = createApp({ redis: flaky, github, branch: 'main', siteOrigin: SITE });
+  const request = () => app(new Request(`${SITE}/api/users/ana`, { method: 'DELETE', headers: { cookie: admin, origin: SITE } }));
+  assert.equal((await request()).status, 503);
+  assert.ok(await users.get('ana'), 'el usuario sigue existiendo');
+  failing = false;
+  assert.equal((await request()).status, 200);
+  assert.equal(await users.get('ana'), null);
+  assert.equal((await call('GET', 'session', { cookie: editor })).status, 401);
+});
+
 test('restablecer la contraseña da una temporal y cierra las sesiones', async () => {
   const { call, login } = await setup();
   const admin = await login();
@@ -231,7 +286,9 @@ test('publicar sobre una versión vieja responde 409 y uno inválido 422', async
   const rejected = await call('POST', 'publish', { cookie, body: { content: invalid, baseCommit: current.commit } });
   assert.equal(rejected.status, 422);
   assert.equal(rejected.body.errors[0].path, 'sections.0.titleLine1');
-  github.pushExternal({ 'README.md': 'otro cambio' });
+  const external = structuredClone(current.content);
+  section(external, 'hero').titleLine1 = 'Cambio de otra persona';
+  github.pushExternal({ 'content/site.json': serializeContent(normalizeContent(external)) });
   section(current.content, 'hero').titleLine1 = 'Otro título';
   const conflict = await call('POST', 'publish', { cookie, body: { content: current.content, baseCommit: current.commit } });
   assert.equal(conflict.status, 409);

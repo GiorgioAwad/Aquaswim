@@ -74,9 +74,12 @@ async function changePassword({ request, user, users, sessions, limiter }) {
 
 const listUsers = async ({ users }) => json(200, { users: await users.list() });
 
-async function createUser({ request, users }) {
+async function createUser({ request, users, sessions }) {
   const body = await readJson(request, JSON_LIMIT);
-  return json(201, await users.create({ username: body?.username, name: body?.name, role: body?.role }));
+  const created = await users.create({ username: body?.username, name: body?.name, role: body?.role });
+  // Si el nombre se recicla, ninguna sesión vieja puede quedar asociada a él.
+  await sessions.destroyAll(created.user.username);
+  return json(201, created);
 }
 
 function otherUser({ id, user }, message) {
@@ -87,8 +90,9 @@ function otherUser({ id, user }, message) {
 
 async function deleteUser(ctx) {
   const target = otherUser(ctx, 'No puedes eliminar tu propio usuario.');
-  await ctx.users.remove(target);
+  // Primero las sesiones: si esto falla, el usuario sigue y se puede reintentar.
   await ctx.sessions.destroyAll(target);
+  await ctx.users.remove(target);
   return json(200, { ok: true });
 }
 
@@ -181,6 +185,7 @@ async function authenticate(ctx, endpoint) {
   const token = readCookie(ctx.request, SESSION_COOKIE);
   const username = token ? await ctx.sessions.get(token) : null;
   const user = username ? await ctx.users.get(username) : null;
+  if (username && !user) await ctx.sessions.destroy(token);
   if (!user) throw new HttpError(401, 'Tu sesión venció. Vuelve a iniciar sesión.', { code: 'unauthenticated' });
   if (user.mustChangePassword && !endpoint.allowPending) {
     throw new HttpError(403, 'Debes cambiar tu contraseña antes de continuar.', { code: 'mustChangePassword' });
