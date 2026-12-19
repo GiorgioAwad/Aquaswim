@@ -45,11 +45,13 @@ export const stampSitemap = (xml, date) => xml.replace(/<lastmod>[^<]*<\/lastmod
 export default function contentPlugin({ file = 'content/site.json' } = {}) {
   let outDir;
   let contentFile;
+  let command;
   return {
     name: 'aquaswim-content',
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir);
       contentFile = resolve(config.root, file);
+      command = config.command;
     },
     transformIndexHtml: {
       order: 'post',
@@ -66,6 +68,8 @@ export default function contentPlugin({ file = 'content/site.json' } = {}) {
       });
     },
     closeBundle() {
+      // En desarrollo Vite también puede llamar a closeBundle al cerrar: ahí no hay sitemap que fechar.
+      if (command !== 'build') return;
       const sitemap = join(outDir, 'sitemap.xml');
       if (!existsSync(sitemap)) return;
       const today = new Date().toISOString().slice(0, 10);

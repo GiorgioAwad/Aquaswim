@@ -30,6 +30,7 @@
     { "source": "/ranking", "destination": "/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/api/:route", "destination": "/api?route=:route" },
     { "source": "/api/:route/:id", "destination": "/api?route=:route&id=:id" }
   ],
@@ -52,6 +53,14 @@
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-store" },
         { "key": "Content-Security-Policy", "value": "default-src 'none'; frame-ancestors 'none'" }
+      ]
+    },
+    {
+      "source": "/admin/:path*",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "same-origin" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; frame-src 'self' https://www.google.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'" }
       ]
     }
   ]
