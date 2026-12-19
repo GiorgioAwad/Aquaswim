@@ -297,3 +297,11 @@ test('collectImages incluye secciones ocultas y tolera contenido inválido', () 
   assert.deepEqual(collectImages(null), []);
   assert.deepEqual(collectImages({ sections: [null, { type: 'nada' }] }), []);
 });
+
+test('la imagen al compartir se recorta a 1200 × 630', () => {
+  const seo = SETTINGS_FIELDS.find((field) => field.key === 'seo');
+  const ogImage = seo.fields.find((field) => field.key === 'ogImage');
+  assert.deepEqual(ogImage.crop, [1200, 630]);
+  assert.equal(ogImage.type, 'image');
+  assert.equal(ogImage.required, true);
+});

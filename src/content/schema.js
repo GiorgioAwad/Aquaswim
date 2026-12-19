@@ -31,7 +31,7 @@ export const STAT_ICONS = {
 const text = (key, label, options = {}) => ({ key, type: 'text', label, required: true, max: 120, ...options });
 const textarea = (key, label, options = {}) => ({ key, type: 'textarea', label, required: true, max: 600, ...options });
 const url = (key, label, options = {}) => ({ key, type: 'url', label, required: true, max: 500, ...options });
-const image = (key, label) => ({ key, type: 'image', label, required: true });
+const image = (key, label, options = {}) => ({ key, type: 'image', label, required: true, ...options });
 const icon = (key, label, options) => ({ key, type: 'icon', label, options, required: true });
 const bool = (key, label) => ({ key, type: 'boolean', label });
 const group = (key, label, fields) => ({ key, type: 'group', label, fields });
@@ -295,7 +295,7 @@ export const SETTINGS_FIELDS = [
     textarea('description', 'Descripción para buscadores', { max: 300, recommend: [70, 160] }),
     text('ogTitle', 'Título al compartir', { max: 90 }),
     textarea('ogDescription', 'Descripción al compartir', { max: 300 }),
-    image('ogImage', 'Imagen al compartir (1200 × 630)'),
+    image('ogImage', 'Imagen al compartir (1200 × 630)', { crop: [1200, 630] }),
     text('ogImageAlt', 'Descripción de la imagen al compartir', { max: 200 })
   ]),
   group('organization', 'Organización', [
