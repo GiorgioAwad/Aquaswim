@@ -1,12 +1,16 @@
 /*
   Editor del contenido. Carga lo publicado, recupera el borrador guardado en
-  este navegador y lo guarda en cada cambio. Si la sesión vence, pide entrar
-  de nuevo sin perder nada.
+  este navegador y lo guarda en cada cambio. Las imágenes elegidas quedan en
+  IndexedDB hasta publicarse. Si la sesión vence, pide entrar de nuevo sin
+  perder nada.
 */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
 import { validateContent } from '../../../src/content/schema.js';
 import { editorReducer, initialState, pendingChanges } from '../lib/editor-state.js';
+import { indexIssues } from '../lib/content-tools.js';
 import { createDraftStore } from '../lib/draft.js';
+import { createImageStore } from '../lib/image-store.js';
+import { imagePaths } from '../lib/publisher.js';
 import { withSession } from '../lib/session.js';
 import { ApiError } from '../lib/api.js';
 import { TopBar } from './TopBar.jsx';
@@ -14,8 +18,11 @@ import { Dialog } from './Dialog.jsx';
 import { ConfirmDialog } from './ConfirmDialog.jsx';
 import { LoginForm } from './LoginForm.jsx';
 import { PasswordForm } from './PasswordForm.jsx';
+import { SectionList } from './SectionList.jsx';
+import { SectionForm } from './SectionForm.jsx';
 
 const drafts = createDraftStore(window.localStorage);
+const imageStore = createImageStore();
 
 export function Editor({ api, user, onLogout }) {
   const [state, dispatch] = useReducer(editorReducer, initialState);
@@ -23,6 +30,8 @@ export function Editor({ api, user, onLogout }) {
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState('');
   const [relogin, setRelogin] = useState(null);
+  const [selection, setSelection] = useState({ kind: 'section', type: 'hero' });
+  const [imageUrls, setImageUrls] = useState({});
   const pendingLogin = useRef(null);
 
   // Si varias peticiones vencen a la vez, todas esperan el mismo reingreso.
@@ -44,11 +53,23 @@ export function Editor({ api, user, onLogout }) {
   }
   useEffect(() => { load(); }, []);
 
+  // Las imágenes pendientes de este navegador se muestran con direcciones blob:.
+  useEffect(() => {
+    (async () => {
+      const urls = {};
+      for (const path of await imageStore.keys()) urls[path] = URL.createObjectURL(await imageStore.get(path));
+      setImageUrls((current) => ({ ...urls, ...current }));
+    })().catch(() => {
+      // Sin IndexedDB las fotos nuevas no se pueden guardar: el campo de imagen lo avisa al elegir una.
+    });
+  }, []);
+
   const changes = useMemo(() => (state.draft ? pendingChanges(state) : 0), [state]);
   const validation = useMemo(
     () => (state.draft ? validateContent(state.draft) : { errors: [], warnings: [] }),
     [state.draft]
   );
+  const issues = useMemo(() => indexIssues(validation), [validation]);
 
   useEffect(() => {
     if (!state.draft) return;
@@ -56,8 +77,27 @@ export function Editor({ api, user, onLogout }) {
     else drafts.clear();
   }, [state, changes]);
 
+  const addImage = async (path, blob) => {
+    await imageStore.put(path, blob);
+    setImageUrls((urls) => (urls[path] ? urls : { ...urls, [path]: URL.createObjectURL(blob) }));
+  };
+
+  // Deja en el navegador solo las imágenes pendientes que siguen haciendo falta.
+  const keepImages = async (keep) => {
+    await imageStore.prune(keep);
+    setImageUrls((urls) => {
+      const next = {};
+      for (const [path, url] of Object.entries(urls)) {
+        if (keep.has(path)) next[path] = url;
+        else URL.revokeObjectURL(url);
+      }
+      return next;
+    });
+  };
+
   const discard = () => {
     dispatch({ type: 'discard' });
+    keepImages(imagePaths(state.published.content)).catch(() => {});
     setDialog(null);
   };
 
@@ -100,9 +140,24 @@ export function Editor({ api, user, onLogout }) {
         onLogout={onLogout}
       />
       {notice && <p class="notice" role="status">{notice} <button class="button-link" type="button" onClick={() => setNotice('')}>Cerrar</button></p>}
-      <main class="workspace">
-        <p class="pane-empty">Las secciones y el formulario llegan en el siguiente paso.</p>
-      </main>
+      <div class="workspace">
+        <aside class="pane pane-sections">
+          <SectionList content={state.draft} selection={selection} issues={issues} onSelect={setSelection} dispatch={dispatch} />
+        </aside>
+        <main class="pane pane-form">
+          <SectionForm
+            content={state.draft}
+            selection={selection}
+            issues={issues}
+            dispatch={dispatch}
+            imageUrls={imageUrls}
+            onImageAdded={addImage}
+          />
+        </main>
+        <section class="pane pane-preview" aria-label="Vista previa">
+          <p class="pane-empty">La vista previa llega en el siguiente paso.</p>
+        </section>
+      </div>
       {dialog === 'discard' && (
         <ConfirmDialog
           title="Descartar cambios"
