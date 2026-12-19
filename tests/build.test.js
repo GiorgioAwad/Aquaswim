@@ -32,7 +32,8 @@ test('el build genera el panel sin mezclar sus scripts con la página pública',
   for (const file of readdirSync(outDir, { recursive: true })) {
     const path = join(outDir, file);
     if (statSync(path).isFile() && /\.(js|html)$/.test(file)) {
-      assert.ok(!readFileSync(path, 'utf8').includes('panel-de-prueba'), `${file} contiene datos de prueba`);
+      const text = readFileSync(path, 'utf8');
+      for (const secret of ['panel-de-prueba', 'editor-de-prueba']) assert.ok(!text.includes(secret), `${file} contiene datos de prueba`);
     }
   }
 });

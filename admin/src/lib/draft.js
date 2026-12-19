@@ -10,7 +10,7 @@ export function createDraftStore(storage, key = DRAFT_KEY) {
     load() {
       try {
         const stored = JSON.parse(storage.getItem(key));
-        return stored && typeof stored.baseCommit === 'string' && stored.content ? stored : null;
+        return stored && typeof stored.baseCommit === 'string' && Array.isArray(stored.content?.sections) ? stored : null;
       } catch {
         return null;
       }

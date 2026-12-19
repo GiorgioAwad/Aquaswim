@@ -108,7 +108,10 @@ npm run dev
 Abre `http://localhost:5173/admin/` y entra con `admin` / `panel-de-prueba`
 (administrador) o `editor` / `editor-de-prueba` (editor). En desarrollo, la
 API usa un Redis y un GitHub en memoria (`tests/fakes/backend.js`): publicar
-no toca el repositorio real y todo se reinicia al detener el servidor. Si
+no toca el repositorio real y todo se reinicia al detener el servidor.
+`npm run dev` escucha en toda la red local (hace falta para probar desde un
+teléfono), así que cualquiera en esa red puede ver el panel y sus usuarios de
+prueba: úsalo solo en una red de confianza. Si
 entras desde un teléfono por la IP de la red local, el inicio de sesión no
 funciona, porque la cookie de sesión exige HTTPS. En el teléfono, prueba con
 una vista previa de Vercel.

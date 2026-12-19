@@ -19,6 +19,18 @@ test('al cargar sin borrador guardado, el borrador es lo publicado', () => {
   assert.equal(pendingChanges(state), 0);
 });
 
+test('un borrador guardado igual a lo publicado parte de la versión publicada', () => {
+  const state = loaded({ content: loadSite(), baseCommit: B });
+  assert.equal(state.baseCommit, A);
+  assert.equal(pendingChanges(state), 0);
+});
+
+test('un borrador guardado sin lista de secciones se ignora', () => {
+  const state = loaded({ content: { sections: null }, baseCommit: B });
+  assert.deepEqual(state.draft, state.published.content);
+  assert.equal(state.baseCommit, A);
+});
+
 test('al cargar con un borrador guardado, se recupera con su versión de partida', () => {
   const content = loadSite();
   content.sections[0].eyebrow = 'Guardado';

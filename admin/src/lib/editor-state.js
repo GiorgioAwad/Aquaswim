@@ -14,8 +14,12 @@ export function editorReducer(state, action) {
   switch (action.type) {
     case 'loaded': {
       const published = { content: action.content, commit: action.commit };
-      return action.stored
-        ? { published, draft: action.stored.content, baseCommit: action.stored.baseCommit }
+      const stored = Array.isArray(action.stored?.content?.sections) ? action.stored : null;
+      if (stored && countChanges(action.content, stored.content) === 0) {
+        return { published, draft: stored.content, baseCommit: action.commit };
+      }
+      return stored
+        ? { published, draft: stored.content, baseCommit: stored.baseCommit }
         : { published, draft: action.content, baseCommit: action.commit };
     }
     case 'edit':

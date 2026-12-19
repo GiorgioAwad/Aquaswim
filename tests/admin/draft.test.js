@@ -38,6 +38,15 @@ test('un borrador dañado o incompleto se ignora', () => {
   assert.equal(drafts.load(), null);
 });
 
+test('un borrador sin lista de secciones se ignora', () => {
+  const storage = memoryStorage();
+  const drafts = createDraftStore(storage);
+  storage.setItem(DRAFT_KEY, JSON.stringify({ content: { sections: 'x' }, baseCommit: 'a' }));
+  assert.equal(drafts.load(), null);
+  storage.setItem(DRAFT_KEY, JSON.stringify({ content: { title: 'viejo' }, baseCommit: 'a' }));
+  assert.equal(drafts.load(), null);
+});
+
 test('la clave es la del panel de Aquaswim', () => {
   assert.equal(DRAFT_KEY, 'aquaswim-panel-borrador');
 });

@@ -6,9 +6,16 @@
 const DB_NAME = 'aquaswim-panel';
 const STORE = 'imagenes';
 
-const settle = (request) => new Promise((resolve, reject) => {
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error);
+// Lectura: basta con el resultado. Escritura: se espera a que la transacción se confirme.
+const settle = (request, tx, mode) => new Promise((resolve, reject) => {
+  if (mode === 'readwrite') {
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error ?? request.error);
+    tx.onerror = () => reject(tx.error ?? request.error);
+  } else {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }
 });
 
 export function createImageStore(indexedDB = globalThis.indexedDB) {
@@ -22,7 +29,10 @@ export function createImageStore(indexedDB = globalThis.indexedDB) {
     });
     return database;
   };
-  const run = async (mode, work) => settle(work((await open()).transaction(STORE, mode).objectStore(STORE)));
+  const run = async (mode, work) => {
+    const tx = (await open()).transaction(STORE, mode);
+    return settle(work(tx.objectStore(STORE)), tx, mode);
+  };
 
   const keys = () => run('readonly', (store) => store.getAllKeys());
   const remove = (path) => run('readwrite', (store) => store.delete(path));
