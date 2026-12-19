@@ -53,8 +53,6 @@ export function Editor({ api, user, onLogout }) {
   const [focusPath, setFocusPath] = useState(null);
   const pendingLogin = useRef(null);
   const progressHidden = useRef(false);
-  const latestDraft = useRef(null);
-  latestDraft.current = state.draft;
 
   // Si varias peticiones vencen a la vez, todas esperan el mismo reingreso.
   const askLogin = () => {
@@ -118,17 +116,25 @@ export function Editor({ api, user, onLogout }) {
     setImageUrls((urls) => (urls[path] ? urls : { ...urls, [path]: URL.createObjectURL(blob) }));
   };
 
+  const forgetUrls = (drop) => setImageUrls((urls) => {
+    const next = {};
+    for (const [path, url] of Object.entries(urls)) {
+      if (drop(path)) URL.revokeObjectURL(url);
+      else next[path] = url;
+    }
+    return next;
+  });
+
   // Deja en el navegador solo las imágenes pendientes que siguen haciendo falta.
   const keepImages = async (keep) => {
     await imageStore.prune(keep);
-    setImageUrls((urls) => {
-      const next = {};
-      for (const [path, url] of Object.entries(urls)) {
-        if (keep.has(path)) next[path] = url;
-        else URL.revokeObjectURL(url);
-      }
-      return next;
-    });
+    forgetUrls((path) => !keep.has(path));
+  };
+
+  // Quita del navegador las imágenes que ya se publicaron: la web las sirve desde /uploads.
+  const dropImages = async (paths) => {
+    for (const path of paths) await imageStore.delete(path);
+    forgetUrls((path) => paths.has(path));
   };
 
   // Elegir algo abre su formulario; en el celular, también cambia de pestaña.
@@ -216,10 +222,8 @@ export function Editor({ api, user, onLogout }) {
       outcome = 'timeout';
     }
     if (outcome === 'ready') {
-      // Ya publicadas, las imágenes se sirven desde /uploads: en el navegador quedan solo las que faltan por publicar.
-      const published = imagePaths(content);
-      const pending = [...imagePaths(latestDraft.current)].filter((path) => !published.has(path));
-      await keepImages(new Set(pending)).catch(() => {});
+      // Solo se borran las que se acaban de publicar: una foto elegida durante la publicación sigue pendiente.
+      await dropImages(imagePaths(content)).catch(() => {});
     }
     if (progressHidden.current) {
       setPublishing(null);
@@ -234,17 +238,18 @@ export function Editor({ api, user, onLogout }) {
     setPublishing((current) => ({ ...current, hidden: true }));
   };
 
+  const cancelRelogin = () => {
+    relogin.reject(new ApiError(401, 'Inicia sesión para continuar.', { code: 'loginCancelled' }));
+    setRelogin(null);
+  };
   const reloginDialog = relogin && (
-    <Dialog title="Tu sesión venció">
+    <Dialog title="Tu sesión venció" onClose={cancelRelogin}>
       <p>Vuelve a entrar para continuar. Tus cambios siguen guardados en este navegador.</p>
       <LoginForm api={api} initialUsername={user.username} onLoggedIn={() => { relogin.resolve(); setRelogin(null); }} />
       <button
         class="button button-link"
         type="button"
-        onClick={() => {
-          relogin.reject(new ApiError(401, 'Inicia sesión para continuar.', { code: 'loginCancelled' }));
-          setRelogin(null);
-        }}
+        onClick={cancelRelogin}
       >
         Cancelar
       </button>

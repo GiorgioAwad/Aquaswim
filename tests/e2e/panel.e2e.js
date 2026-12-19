@@ -242,6 +242,28 @@ test('publica una imagen nueva aunque la sesión venza en medio', async () => {
   await context.close();
 });
 
+test('Esc en «Tu sesión venció» equivale a Cancelar, y si Chrome cierra el diálogo por su cuenta pasa lo mismo', async () => {
+  const { context, page } = await openPanel();
+  await page.getByLabel('Antetítulo', { exact: true }).fill('Cambio con la sesión vencida');
+  for (const close of ['escape', 'native']) {
+    await context.clearCookies();
+    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
+    const relogin = page.getByRole('dialog', { name: 'Tu sesión venció' });
+    await relogin.waitFor();
+    // Chrome cierra el <dialog> sin pasar por «cancel» cuando se pulsa Esc por segunda vez.
+    if (close === 'escape') await page.keyboard.press('Escape');
+    else await page.locator('dialog[aria-label="Tu sesión venció"]').evaluate((dialog) => dialog.close());
+    await relogin.waitFor({ state: 'hidden' });
+    const failed = page.getByRole('dialog', { name: 'No se pudo publicar' });
+    await failed.waitFor();
+    await failed.getByRole('button', { name: 'Cerrar', exact: true }).last().click();
+    await failed.waitFor({ state: 'hidden' });
+    assert.equal(await page.getByRole('button', { name: 'Publicar', exact: true }).isEnabled(), true);
+  }
+  assert.equal(await page.getByLabel('Antetítulo', { exact: true }).inputValue(), 'Cambio con la sesión vencida');
+  await context.close();
+});
+
 test('el historial restaura una versión anterior en el borrador', async () => {
   const { context, page } = await openPanel();
   await page.getByRole('button', { name: 'Historial' }).click();

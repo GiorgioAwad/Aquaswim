@@ -3,10 +3,14 @@ import { useEffect, useRef } from 'preact/hooks';
 /** Ventana modal con <dialog>. Esc o el botón Cerrar llaman a onClose; sin onClose no se puede cerrar. */
 export function Dialog({ title, onClose, wide = false, children }) {
   const ref = useRef(null);
+  const unmounting = useRef(false);
   useEffect(() => {
     const dialog = ref.current;
     dialog.showModal();
-    return () => dialog.close();
+    return () => {
+      unmounting.current = true;
+      dialog.close();
+    };
   }, []);
   return (
     <dialog
@@ -16,6 +20,12 @@ export function Dialog({ title, onClose, wide = false, children }) {
       onCancel={(event) => {
         event.preventDefault();
         onClose?.();
+      }}
+      // Chrome cierra el <dialog> en un segundo Esc aunque se cancele el primero: se reabre o se cierra como si fuera Cerrar.
+      onClose={() => {
+        if (unmounting.current) return;
+        if (onClose) onClose();
+        else ref.current.showModal();
       }}
     >
       <header class="dialog-header">
