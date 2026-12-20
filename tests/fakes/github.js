@@ -105,6 +105,12 @@ export function createFakeGitHub({ branch = 'main', files = {} } = {}) {
     /* Ayudas para las pruebas */
     head: () => refs.get(branch),
     commitInfo: (sha) => commits.get(sha),
+    /** Bytes de un archivo en la cabeza de la rama; el servidor de desarrollo sirve así /uploads. */
+    fileBytes(path) {
+      const commit = commits.get(refs.get(branch));
+      const sha = trees.get(commit.tree).get(path);
+      return sha ? blobs.get(sha) : null;
+    },
     pushExternal(changes) {
       const head = refs.get(branch);
       const paths = new Map(trees.get(commits.get(head).tree));

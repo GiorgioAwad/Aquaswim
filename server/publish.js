@@ -10,9 +10,8 @@
     4. registra autor, fecha, commit y resumen en Redis, en la lista de su rama.
   El nombre de quien publica queda solo en Redis, no en el repositorio público.
 */
-import {
-  normalizeContent, validateContent, collectImages, serializeContent, sectionDefinition
-} from '../src/content/schema.js';
+import { normalizeContent, validateContent, collectImages, serializeContent } from '../src/content/schema.js';
+import { changeSummary } from '../src/content/changes.js';
 import { renderPage } from '../src/render/index.js';
 import { HttpError } from './http.js';
 import { uploadKey } from './images.js';
@@ -28,18 +27,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const invalid = (errors) => new HttpError(422, 'El contenido tiene errores.', { errors });
 const conflict = () => new HttpError(409, 'Alguien publicó cambios mientras editabas.', { code: 'conflict' });
 
-/** Nombres de lo que cambió entre dos versiones del contenido, para el commit y el historial. */
-export function changeSummary(before, after) {
-  const labels = [];
-  if (!same(before?.settings, after.settings)) labels.push('Ajustes generales');
-  const previous = new Map((before?.sections ?? []).map((item) => [item?.type, item]));
-  for (const item of after.sections) {
-    if (!same(previous.get(item.type), item)) labels.push(sectionDefinition(item.type).label);
-  }
-  const order = (content) => (content?.sections ?? []).map((item) => item?.type).join();
-  if (order(before) !== order(after)) labels.push('Orden de las secciones');
-  return labels;
-}
+// El resumen vive en src/content/changes.js porque el panel cuenta los cambios igual.
+export { changeSummary };
 
 /** Entradas del árbol para las imágenes nuevas; error si una imagen no existe ni se subió. */
 async function imageEntries(content, images, { github, redis, treeSha }) {

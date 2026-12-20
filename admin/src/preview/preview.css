@@ -1,0 +1,9 @@
+/* Solo en la vista previa del panel: todo visible y sin animación de entrada,
+   y un contorno sobre lo que se puede editar con un clic. */
+html { scroll-behavior: auto; }
+.reveal, .reveal.is-visible { transition: none !important; }
+[data-section-index], .site-header, .site-footer { cursor: pointer; }
+[data-section-index]:hover, .site-footer:hover { outline: 2px dashed rgba(69, 222, 216, .7); outline-offset: -2px; }
+[data-section-index].preview-selected { outline: 3px solid #45ded8; outline-offset: -3px; }
+.floating-whatsapp { pointer-events: none; }
+.preview-waiting { margin: 0; padding: 48px; color: #a9c8d5; font: 500 16px/1.5 "DM Sans", sans-serif; }
