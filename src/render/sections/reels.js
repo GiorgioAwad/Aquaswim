@@ -1,6 +1,7 @@
-import { esc } from '../escape.js';
-import { arrow } from '../parts.js';
-import { sectionHeading } from './programs.js';
+import { esc, text } from '../escape.js';
+import { arrow, heading } from '../parts.js';
+import { renderPieces } from '../pieces.js';
+import { sectionPieces } from '../../content/pieces.js';
 
 const card = (reel) => `            <article class="reel-card reveal">
               <button class="reel-trigger" type="button" data-reel="${esc(reel.code)}" data-reel-title="${esc(reel.title)}" aria-label="${esc(`Reproducir video: ${reel.title}`)}">
@@ -11,20 +12,28 @@ const card = (reel) => `            <article class="reel-card reveal">
               </button>
             </article>`;
 
-export function render(section, { content }) {
-  const instagram = content.settings.social.instagram;
-  const more = instagram
-    ? `
-          <div class="reel-footer reveal">
+export const renderers = {
+  eyebrow: (section) => `<p class="eyebrow reveal">${text(section.eyebrow)}</p>`,
+  title: (section) => `<h2 class="reveal" id="reels-title">${heading(section.title, section.titleAccent, section.titleBreak)}</h2>`,
+  intro: (section) => `<p class="reels-lead reveal">${text(section.intro)}</p>`,
+  reels: (section) => `<div class="reel-grid">
+${section.items.map(card).join('\n')}
+          </div>`,
+  more: (section, { content }) => {
+    const instagram = content.settings.social.instagram;
+    return instagram
+      ? `<div class="reel-footer reveal">
             <a class="text-link" href="${esc(instagram)}" target="_blank" rel="noreferrer">${esc(section.moreLabel)} ${arrow('arrow-up-right')}</a>
           </div>`
-    : '';
-  return `<section class="section reels" id="videos" aria-labelledby="reels-title">
-        <div class="container">
-          ${sectionHeading(section, 'reels-title')}
-          <div class="reel-grid">
-${section.items.map(card).join('\n')}
-          </div>${more}
+      : '';
+  }
+};
+
+export function render(section, ctx) {
+  const labelled = sectionPieces(section).some((piece) => piece.ref === 'title') ? ' aria-labelledby="reels-title"' : '';
+  return `<section class="section reels" id="videos"${labelled}>
+        <div class="container pieces">
+${renderPieces(section, renderers, ctx)}
         </div>
       </section>`;
 }

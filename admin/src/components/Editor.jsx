@@ -6,12 +6,16 @@
   entrar de nuevo sin perder nada y repite lo que se estaba haciendo.
 */
 import { useEffect, useMemo, useReducer, useRef, useState } from 'preact/hooks';
-import { validateContent } from '../../../src/content/schema.js';
-import { editorReducer, initialState, pendingChanges } from '../lib/editor-state.js';
+import { validateContent, sectionLabel } from '../../../src/content/schema.js';
+import { changeDetails } from '../lib/change-details.js';
+import { ReviewDialog, NewSectionDialog } from './ChangeDialogs.jsx';
+import { TransferDialog } from './TransferDialog.jsx';
+import { editorReducer, initialState } from '../lib/editor-state.js';
 import { indexIssues, selectionFor } from '../lib/content-tools.js';
+import { sectionPieces } from '../../../src/content/pieces.js';
 import { createDraftStore } from '../lib/draft.js';
 import { createImageStore } from '../lib/image-store.js';
-import { imagePaths, publishDraft, waitForDeploy, describePublishError } from '../lib/publisher.js';
+import { filePaths, publishDraft, waitForDeploy, describePublishError } from '../lib/publisher.js';
 import { draftFileName, formatDate } from '../lib/format.js';
 import { withSession } from '../lib/session.js';
 import { ApiError } from '../lib/api.js';
@@ -23,6 +27,7 @@ import { PasswordForm } from './PasswordForm.jsx';
 import { SectionList } from './SectionList.jsx';
 import { SectionForm } from './SectionForm.jsx';
 import { PreviewPane } from './PreviewPane.jsx';
+import { moveFromPreview } from '../preview/move.js';
 import { PublishDialog } from './PublishDialog.jsx';
 import { ConflictDialog } from './ConflictDialog.jsx';
 import { HistoryDialog } from './HistoryDialog.jsx';
@@ -43,12 +48,17 @@ export function Editor({ api, user, onLogout }) {
   const [loadError, setLoadError] = useState('');
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState('');
+  const [feedback, setFeedback] = useState('');
+  const [saved, setSaved] = useState(true);
+  const [revision, setRevision] = useState(0);
+  const form = useRef(null);
   const [relogin, setRelogin] = useState(null);
   const [selection, setSelection] = useState({ kind: 'section', type: 'hero' });
   const [imageUrls, setImageUrls] = useState({});
   const [tab, setTab] = useState('edit');
   const [mobilePane, setMobilePane] = useState('list');
   const [publishing, setPublishing] = useState(null);
+  const [deployNotice, setDeployNotice] = useState('');
   const [serverErrors, setServerErrors] = useState([]);
   const [focusPath, setFocusPath] = useState(null);
   const pendingLogin = useRef(null);
@@ -84,7 +94,8 @@ export function Editor({ api, user, onLogout }) {
     });
   }, []);
 
-  const changes = useMemo(() => (state.draft ? pendingChanges(state) : 0), [state]);
+  const details = useMemo(() => state.draft ? changeDetails(state.published.content, state.draft) : [], [state]);
+  const changes = details.length;
   const validation = useMemo(
     () => (state.draft ? validateContent(state.draft) : { errors: [], warnings: [] }),
     [state.draft]
@@ -96,9 +107,24 @@ export function Editor({ api, user, onLogout }) {
 
   useEffect(() => {
     if (!state.draft) return;
-    if (changes > 0) drafts.save({ content: state.draft, baseCommit: state.baseCommit });
-    else drafts.clear();
+    try {
+      if (changes > 0) drafts.save({ content: state.draft, baseCommit: state.baseCommit });
+      else drafts.clear();
+      setSaved(true);
+    } catch {
+      setSaved(false);
+    }
   }, [state, changes]);
+
+  useEffect(() => {
+    if (!feedback) return;
+    const timer = setTimeout(() => setFeedback(''), 3600);
+    return () => clearTimeout(timer);
+  }, [feedback]);
+
+  useEffect(() => {
+    if (!focusPath) form.current?.scrollTo(0, 0);
+  }, [selection, revision]);
 
   // Los errores del servidor valen para el borrador que se envió: el siguiente cambio los quita.
   useEffect(() => { setServerErrors([]); }, [state.draft]);
@@ -106,8 +132,16 @@ export function Editor({ api, user, onLogout }) {
   useEffect(() => {
     if (!focusPath) return;
     const field = document.getElementById(`campo-${focusPath}`);
-    field?.scrollIntoView({ block: 'center' });
-    field?.focus();
+    const target = field?.closest('.image-picker') ?? field;
+    const pane = form.current;
+    if (target && pane) {
+      const { top, height } = target.getBoundingClientRect();
+      const bounds = pane.getBoundingClientRect();
+      if (top < bounds.top + 24 || top + height > bounds.bottom - 24) {
+        pane.scrollBy(0, top - bounds.top - (bounds.height - height) / 2);
+      }
+    }
+    field?.focus({ preventScroll: true });
     setFocusPath(null);
   }, [focusPath]);
 
@@ -143,11 +177,65 @@ export function Editor({ api, user, onLogout }) {
     setTab('edit');
     setMobilePane('form');
   };
-  const pick = (target) => {
-    if (target.kind === 'settings') return select(target);
-    const type = state.draft.sections[target.index]?.type;
-    if (type) select({ kind: 'section', type });
-    return undefined;
+  const edit = (action) => {
+    if (action.type === 'sectionToggle') {
+      const section = state.draft.sections[action.index];
+      setFeedback(`${sectionLabel(section)} ahora está ${section.visible ? 'oculta' : 'visible'} en el borrador.`);
+    }
+    if (action.type === 'sectionMove' && action.to > 0 && action.from !== action.to) {
+      setFeedback(`${sectionLabel(state.draft.sections[action.from])} pasó a la posición ${action.to + 1}.`);
+    }
+    if (action.type === 'listRemove') setFeedback('Elemento eliminado del borrador.');
+    if (action.type === 'listMove') setFeedback(`Elemento movido a la posición ${action.to + 1}.`);
+    if (action.type === 'listAdd') setFeedback('Completa los campos del nuevo elemento para poder publicar.');
+    dispatch({ ...action, previousSelection: selection });
+  };
+  // Abre la tarjeta de una pieza de la sección (la lista la despliega y se desplaza hasta ella).
+  const showPiece = (index, position) => select({ kind: 'section', type: state.draft.sections[index].type, piece: position });
+  const transfer = (action) => {
+    const { to, mode } = action;
+    const destination = state.draft.sections[to.section];
+    dispatch({ ...action, previousSelection: selection });
+    setDialog(null);
+    showPiece(to.section, Math.min(to.position, sectionPieces(destination).length));
+    const verb = { copy: 'Copiaste la pieza en', move: 'Moviste la pieza a' }[mode];
+    setFeedback(`${verb} «${sectionLabel(destination)}» en el borrador.`);
+  };
+  const addSection = (title) => {
+    const id = 'extra-' + crypto.randomUUID().slice(-12);
+    dispatch({ type: 'sectionAdd', id, title, previousSelection: selection });
+    setDialog(null);
+    select({ kind: 'section', type: id });
+    setFocusPath(`sections.${state.draft.sections.length}.body`);
+    setFeedback(`Agregaste «${title}». Escribe el texto de la sección.`);
+  };
+  const resetForm = (content) => {
+    if (selection.kind === 'section' && !content.sections.some((item) => item.type === selection.type)) {
+      select({ kind: 'section', type: 'hero' });
+    }
+    setRevision((current) => current + 1);
+    setFeedback('');
+  };
+  const pick = ({ kind, type, key, field, piece, list, item }, selectOnly) => {
+    const index = state.draft.sections.findIndex((section) => section.type === type);
+    if (kind === 'section' && index < 0) return;
+    if (kind === 'settings' && !Object.hasOwn(state.draft.settings, key)) return;
+    const next = kind === 'settings' ? { kind, key, field } : { kind, type, piece, list, item, field };
+    if (selectOnly) setSelection(next);
+    else {
+      select(next);
+      if (field) setFocusPath(`${kind === 'settings' ? 'settings.' + key : 'sections.' + index}.${field}`);
+    }
+  };
+  const moveInPreview = (move) => {
+    const result = moveFromPreview(state.draft, move);
+    if (!result) return;
+    edit(result.action);
+    setSelection({ kind: 'section', ...result.selection });
+    if (result.action.type === 'transfer') {
+      const destination = state.draft.sections[result.action.to.section];
+      setFeedback(`Moviste la caja a «${sectionLabel(destination)}».`);
+    }
   };
   const showFirstError = (errors) => {
     const first = errors.find((issue) => selectionFor(state.draft, issue.path));
@@ -158,8 +246,22 @@ export function Editor({ api, user, onLogout }) {
 
   const discard = () => {
     dispatch({ type: 'discard' });
-    keepImages(imagePaths(state.published.content)).catch(() => {});
+    resetForm(state.published.content);
+    setNotice('');
+    setFeedback('Cambios descartados. Recuperaste la última versión publicada.');
+    keepImages(filePaths(state.published.content)).catch(() => {});
     setDialog(null);
+  };
+
+  const undo = () => {
+    const previous = state.undo.at(-1);
+    if (!previous) return;
+    dispatch({ type: 'undo' });
+    setSelection(previous.selection ?? selection);
+    setFocusPath(null);
+    setRevision((current) => current + 1);
+    setFeedback('Deshiciste el último cambio.');
+    setNotice('');
   };
 
   const downloadDraft = () => {
@@ -172,13 +274,15 @@ export function Editor({ api, user, onLogout }) {
   const reloadLatest = async () => {
     const { content, commit } = await call(() => api.content());
     dispatch({ type: 'reloaded', content, commit });
-    await keepImages(imagePaths(content)).catch(() => {});
+    resetForm(content);
+    await keepImages(filePaths(content)).catch(() => {});
     setDialog(null);
     setNotice('Cargaste la versión publicada más reciente.');
   };
 
   const restore = (content, entry) => {
-    dispatch({ type: 'restore', content });
+    dispatch({ type: 'restore', content, previousSelection: selection });
+    resetForm(content);
     setDialog(null);
     setNotice(`Se cargó en tu borrador la versión del ${formatDate(entry.date)}. Revísala y publica para volver a ella.`);
   };
@@ -214,6 +318,7 @@ export function Editor({ api, user, onLogout }) {
     }
 
     dispatch({ type: 'accepted', content, commit: result.commit });
+    setDeployNotice('');
     setPublishing((current) => ({ step: 'deploying', hidden: current?.hidden }));
     let outcome;
     try {
@@ -223,7 +328,10 @@ export function Editor({ api, user, onLogout }) {
     }
     if (outcome === 'ready') {
       // Solo se borran las que se acaban de publicar: una foto elegida durante la publicación sigue pendiente.
-      await dropImages(imagePaths(content)).catch(() => {});
+      await dropImages(filePaths(content)).catch(() => {});
+    }
+    if (outcome !== 'ready') {
+      setDeployNotice(outcome === 'failed' ? 'La web no se actualizó' : 'Publicación por confirmar');
     }
     if (progressHidden.current) {
       setPublishing(null);
@@ -270,7 +378,6 @@ export function Editor({ api, user, onLogout }) {
   const busy = Boolean(publishing && WORKING.has(publishing.step));
   const allErrors = [...validation.errors, ...serverErrors];
   const focused = selection.kind === 'section' ? state.draft.sections.findIndex((item) => item.type === selection.type) : -1;
-  const focusIndex = focused >= 0 ? focused : null;
 
   return (
     <div class="editor">
@@ -279,6 +386,11 @@ export function Editor({ api, user, onLogout }) {
         changes={changes}
         errors={allErrors.length}
         publishing={busy}
+        deployNotice={deployNotice}
+        saved={saved}
+        canUndo={state.undo.length > 0}
+        onUndo={undo}
+        onReview={() => setDialog('review')}
         onDiscard={() => setDialog('discard')}
         onHistory={() => setDialog('history')}
         onPublish={publish}
@@ -287,7 +399,11 @@ export function Editor({ api, user, onLogout }) {
         onUsers={() => setDialog('users')}
         onLogout={onLogout}
       />
-      {notice && <p class="notice" role="status">{notice} <button class="button-link" type="button" onClick={() => setNotice('')}>Cerrar</button></p>}
+      {!saved && <p class="alert alert-error" role="alert">No pudimos actualizar el borrador en este navegador. Mantén la pestaña abierta y libera espacio antes de continuar.</p>}
+      {/* Con «&&», un texto vacío deja un nodo de texto y Preact empareja el aviso nuevo con el
+          siguiente <div>: rehace el área de trabajo y pierde el estado de la lista y del formulario. */}
+      {feedback ? <div class="feedback" role="status">{feedback}</div> : null}
+      {notice ? <p class="notice" role="status">{notice} <button class="button-link" type="button" onClick={() => setNotice('')}>Cerrar</button></p> : null}
       <div class="mobile-tabs" role="tablist" aria-label="Modo">
         <button class={`button${tab === 'edit' ? ' is-active' : ''}`} type="button" role="tab" aria-selected={String(tab === 'edit')} onClick={() => setTab('edit')}>
           Editar
@@ -298,23 +414,45 @@ export function Editor({ api, user, onLogout }) {
       </div>
       <div class="workspace" data-tab={tab} data-mobile-pane={mobilePane}>
         <aside class="pane pane-sections">
-          <SectionList content={state.draft} selection={selection} issues={issues} onSelect={select} dispatch={dispatch} />
+          <SectionList content={state.draft} selection={selection} issues={issues} onSelect={select} dispatch={edit}
+            changed={new Set(details.map((item) => item.id))} onAdd={() => setDialog('new')} />
         </aside>
-        <main class="pane pane-form">
+        <main class="pane pane-form" ref={form}>
           <SectionForm
+            key={`${revision}-${selection.type ?? selection.key}`}
             content={state.draft}
             selection={selection}
             issues={issues}
-            dispatch={dispatch}
+            dispatch={edit}
+            focusField={setFocusPath}
+            focusPath={focusPath}
+            onTransfer={(origin) => setDialog({ origin })}
+            fetchCover={(code, signal) => call(() => api.reelCover(code, signal))}
+            onRemove={() => setDialog('remove')}
             imageUrls={imageUrls}
             onImageAdded={addImage}
+            onPieceAdded={showPiece}
             onBack={() => setMobilePane('list')}
           />
         </main>
         <section class="pane pane-preview" aria-label="Vista previa">
-          <PreviewPane content={state.draft} imageUrls={imageUrls} focusIndex={focusIndex} onPick={pick} />
+          <PreviewPane content={state.draft} published={state.published.content} imageUrls={imageUrls} selection={selection} onPick={pick} onMove={moveInPreview} />
         </section>
       </div>
+      {dialog === 'new' && <NewSectionDialog onAdd={addSection} onClose={() => setDialog(null)} />}
+      {dialog?.origin && <TransferDialog origin={dialog.origin} content={state.draft} imageUrls={imageUrls}
+        onClose={() => setDialog(null)} onApply={transfer} />}
+      {dialog === 'remove' && (
+        <ConfirmDialog title="Eliminar sección" message={`Se quitará «${sectionLabel(state.draft.sections[focused])}» del borrador. La web cambiará cuando publiques.`}
+          danger confirmLabel="Eliminar sección" onCancel={() => setDialog(null)} onConfirm={() => {
+            dispatch({ type: 'sectionRemove', index: focused, previousSelection: selection });
+            select({ kind: 'section', type: 'hero' });
+            setFeedback('Sección eliminada del borrador.');
+            setDialog(null);
+          }} />
+      )}
+      {dialog === 'review' && <ReviewDialog details={details} saved={saved} onClose={() => setDialog(null)}
+        onSelect={(next) => { select(next); setDialog(null); }} />}
       {dialog === 'discard' && (
         <ConfirmDialog
           title="Descartar cambios"

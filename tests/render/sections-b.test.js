@@ -16,7 +16,7 @@ const run = (renderer, type, mutate = () => {}) => {
 
 test('quiénes somos: identidad numerada, párrafos, valores con acento, objetivos y reconocimientos', () => {
   const html = run(institutional, 'institutional');
-  assert.ok(html.includes('<h2 id="institutional-title">Formamos deportistas<br /><span>con calidad humana</span></h2>'));
+  assert.ok(html.includes('<h2 id="institutional-title" class="reveal">Formamos deportistas<br /><span>con calidad humana</span></h2>'));
   assert.ok(html.includes('<span class="identity-index">02</span>'));
   assert.ok(html.includes('<p>Nuestro compromiso es desarrollar las capacidades físicas, técnicas y humanas de cada persona.</p>'));
   assert.ok(html.includes('<div class="value-entry reveal"><dt>Pasión <span>por el deporte</span></dt><dd>El deporte transforma y nos hace crecer.</dd></div>'));
@@ -29,14 +29,14 @@ test('quiénes somos: identidad numerada, párrafos, valores con acento, objetiv
 test('metodología: imagen decorativa, enlace interno y cuatro principios', () => {
   const html = run(method, 'method');
   assert.ok(html.includes('<div class="method-scene" aria-hidden="true"><img src="/media/method.webp" alt="" loading="lazy" /></div>'));
-  assert.ok(html.includes('<a class="text-link" href="#institucional">Conoce nuestra filosofía <svg'));
+  assert.ok(html.includes('<a class="text-link reveal" href="#institucional">Conoce nuestra filosofía <svg'));
   assert.equal((html.match(/class="method-principle reveal"/g) || []).length, 4);
 });
 
 test('equipo: foto, cita y compromisos', () => {
   const html = run(team, 'team');
   assert.ok(html.includes('<img src="/media/team.webp" alt="Entrenadora de Aquaswim sonriendo junto a la piscina" loading="lazy" />'));
-  assert.ok(html.includes('<blockquote class="coach-statement"><p>Creemos en el potencial'));
+  assert.ok(html.includes('<blockquote class="coach-statement reveal"><p>Creemos en el potencial'));
   assert.equal((html.match(/<li>/g) || []).length, 3);
 });
 
@@ -60,7 +60,8 @@ test('recursos: enlaces externos con antetítulo', () => {
 
 test('sede: dirección con salto de línea y mapa con la búsqueda codificada', () => {
   const html = run(location, 'location');
-  assert.ok(html.includes('<h2 id="location-title">Medellín</h2><p>Complejo Acuático<br />Atanasio Girardot</p>'));
+  assert.ok(html.includes('<h2 id="location-title">Medellín</h2>'));
+  assert.ok(html.includes('<p>Complejo Acuático<br />Atanasio Girardot</p>'));
   assert.ok(html.includes('<iframe src="https://www.google.com/maps?q=Complejo%20Acu%C3%A1tico%20Atanasio%20Girardot%2C%20Medell%C3%ADn&amp;z=16&amp;output=embed" title="Mapa: Complejo Acuático Atanasio Girardot, Medellín"'));
   assert.ok(html.includes('data-parallax="0.1"'));
 });

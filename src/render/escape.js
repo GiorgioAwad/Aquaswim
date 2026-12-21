@@ -13,3 +13,14 @@ export const paragraphs = (value) => String(value ?? '')
   .filter(Boolean)
   .map((block) => `<p>${text(block)}</p>`)
   .join('\n');
+
+/** Una sola línea de texto con **x** en negrita (sin <p>); \n es <br />. */
+export const richInline = (value) => text(String(value ?? '').trim()).replace(/\*\*([^*\r\n]+?)\*\*/g, '<strong>$1</strong>');
+
+/** Como paragraphs, y además **x** se vuelve <strong>x</strong>. Se escapa primero; un ** sin cierre queda literal. */
+export const richParagraphs = (value) => String(value ?? '')
+  .split(/\r?\n[ \t]*\r?\n/)
+  .map((block) => block.trim())
+  .filter(Boolean)
+  .map((block) => `<p>${text(block).replace(/\*\*([^*\r\n]+?)\*\*/g, '<strong>$1</strong>')}</p>`)
+  .join('\n');

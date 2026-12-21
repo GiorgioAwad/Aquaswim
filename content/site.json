@@ -59,7 +59,21 @@
       "secondaryCta": {
         "label": "Inscríbete ahora",
         "href": "#inscripciones"
-      }
+      },
+      "pieces": [
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "lead"
+        },
+        {
+          "ref": "buttons"
+        }
+      ]
     },
     {
       "type": "stats",
@@ -88,6 +102,11 @@
           "prefix": "",
           "value": "Medellín",
           "label": "Complejo Acuático Atanasio Girardot"
+        }
+      ],
+      "pieces": [
+        {
+          "ref": "figures"
         }
       ]
     },
@@ -154,6 +173,20 @@
           "icon": "rehab",
           "formUrl": "https://docs.google.com/forms/d/e/1FAIpQLSeA0Dcd8V-3Nz3SHHkULzXIAqzvaQaK-7Jd-mVfZO8_oXRXOA/viewform?usp=publish-editor",
           "actionLabel": "Solicitar valoración"
+        }
+      ],
+      "pieces": [
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "intro"
+        },
+        {
+          "ref": "cards"
         }
       ]
     },
@@ -239,6 +272,29 @@
           "title": "Medellín",
           "detail": "Formación y alto rendimiento"
         }
+      ],
+      "pieces": [
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "intro"
+        },
+        {
+          "ref": "identity"
+        },
+        {
+          "ref": "values"
+        },
+        {
+          "ref": "objectives"
+        },
+        {
+          "ref": "recognitions"
+        }
       ]
     },
     {
@@ -275,6 +331,20 @@
           "title": "Alto rendimiento",
           "text": "Visión competitiva y excelencia técnica para cada meta."
         }
+      ],
+      "pieces": [
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "intro"
+        },
+        {
+          "ref": "link"
+        },
+        {
+          "ref": "principles"
+        }
       ]
     },
     {
@@ -301,6 +371,23 @@
         },
         {
           "text": "Acompañamiento integral y humano"
+        }
+      ],
+      "pieces": [
+        {
+          "ref": "photo"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "subtitle"
+        },
+        {
+          "ref": "quote"
+        },
+        {
+          "ref": "commitments"
         }
       ]
     },
@@ -340,6 +427,23 @@
           "image": "/media/reel-3.webp",
           "imageAlt": "Nadadora de Aquaswim tomando aire durante una serie de entrenamiento"
         }
+      ],
+      "pieces": [
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "intro"
+        },
+        {
+          "ref": "reels"
+        },
+        {
+          "ref": "more"
+        }
       ]
     },
     {
@@ -354,6 +458,17 @@
           "eyebrow": "Agenda",
           "label": "Calendario deportivo",
           "href": "https://calendar.google.com/calendar/embed?ctz=America%2FBogota&src=c_03ffeaf8dd83ba4b44faad723c9544768fa495f4517f91523a561dd6bdd7e10b%40group.calendar.google.com"
+        }
+      ],
+      "pieces": [
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "links"
         }
       ]
     },
@@ -372,7 +487,27 @@
       "address": "Complejo Acuático\nAtanasio Girardot",
       "directionsLabel": "Cómo llegar",
       "directionsUrl": "https://maps.google.com/?q=Complejo+Acuatico+Atanasio+Girardot+Medellin",
-      "mapQuery": "Complejo Acuático Atanasio Girardot, Medellín"
+      "mapQuery": "Complejo Acuático Atanasio Girardot, Medellín",
+      "pieces": [
+        {
+          "ref": "photo"
+        },
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "city"
+        },
+        {
+          "ref": "address"
+        },
+        {
+          "ref": "directions"
+        },
+        {
+          "ref": "map"
+        }
+      ]
     },
     {
       "type": "signup",
@@ -394,7 +529,21 @@
       "submitLabel": "Abrir formulario oficial",
       "statusText": "El formulario se abrirá en una pestaña nueva.",
       "whatsappLead": "¿Tienes dudas?",
-      "whatsappLabel": "Habla con Aquaswim por WhatsApp"
+      "whatsappLabel": "Habla con Aquaswim por WhatsApp",
+      "pieces": [
+        {
+          "ref": "eyebrow"
+        },
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "intro"
+        },
+        {
+          "ref": "form"
+        }
+      ]
     }
   ]
 }

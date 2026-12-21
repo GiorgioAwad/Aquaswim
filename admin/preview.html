@@ -15,6 +15,15 @@
   <body>
     <!--content:sprite-->
     <div id="preview-root"><p class="preview-waiting">Cargando la vista previa…</p></div>
+    <div class="preview-tools" role="group" aria-label="Editar selección" hidden>
+      <button type="button" data-preview-parent hidden></button>
+      <button type="button" data-preview-edit>Editar</button>
+      <button type="button" data-preview-handle title="Arrastra para mover o usa las flechas arriba y abajo" aria-label="Mover selección">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3m3-9 3 3-3 3M6 9l-3 3 3 3"/></svg>
+        Mover
+      </button>
+    </div>
+    <div class="preview-drop-line" aria-hidden="true" hidden></div>
     <script type="module" src="/admin/src/preview/preview.js"></script>
   </body>
 </html>

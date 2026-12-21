@@ -1,8 +1,7 @@
 /*
   Mensajes entre el panel y su vista previa (mismo origen, por postMessage).
-    panel → vista previa: render { content, images }, focus { index }
-    vista previa → panel: ready, rendered, invalid, pick { target }
-  target es { kind: 'section', index } o { kind: 'settings', key }.
+    panel → vista previa: render { content, images, version }, focus { selection, scale },
+    vista previa → panel: ready, rendered, invalid, pick { target, selectOnly }, move { move, version }.
 */
 export const MESSAGE = {
   render: 'aq:render',
@@ -10,7 +9,8 @@ export const MESSAGE = {
   ready: 'aq:ready',
   rendered: 'aq:rendered',
   invalid: 'aq:invalid',
-  pick: 'aq:pick'
+  pick: 'aq:pick',
+  move: 'aq:move'
 };
 
 export const fromSameOrigin = (event, origin = globalThis.location?.origin) =>

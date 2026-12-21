@@ -5,7 +5,7 @@
 import { Dialog } from './Dialog.jsx';
 
 const WORKING = {
-  uploading: 'Subiendo las imágenes…',
+  uploading: 'Subiendo archivos…',
   publishing: 'Guardando los cambios…',
   deploying: 'Actualizando la web. Suele tardar uno o dos minutos.'
 };

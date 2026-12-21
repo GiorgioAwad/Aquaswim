@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  imagePaths, uploadPendingImages, publishDraft, waitForDeploy, describePublishError,
+  filePaths, uploadPendingFiles, publishDraft, waitForDeploy, describePublishError,
   PUBLISH_FAILED, POLL_INTERVAL_MS, POLL_TIMEOUT_MS
 } from '../../admin/src/lib/publisher.js';
 import { ApiError, GENERIC_ERROR, OFFLINE_ERROR } from '../../admin/src/lib/api.js';
@@ -16,12 +16,12 @@ test('los tiempos de espera son los de la especificación', () => {
   assert.equal(POLL_TIMEOUT_MS, 300000);
 });
 
-test('imagePaths lista cada imagen del contenido una vez', () => {
+test('filePaths lista cada imagen del contenido una vez', () => {
   const content = loadSite();
   const programs = section(content, 'programs');
   programs.items[0].image = upload('1');
   programs.items[1].image = upload('1');
-  const paths = imagePaths(content);
+  const paths = filePaths(content);
   assert.ok(paths.has(upload('1')));
   assert.ok(paths.has(section(content, 'hero').image));
 });
@@ -36,7 +36,7 @@ test('sube solo las imágenes pendientes que el borrador usa, una vez cada una',
   const imageStore = createMemoryImageStore({ [upload('1')]: used, [upload('2')]: unused });
   const sent = [];
   const api = { uploadImage: async (blob) => { sent.push(blob); return { path: upload('1'), sha: SHA }; } };
-  assert.deepEqual(await uploadPendingImages({ api, imageStore, content }), [{ path: upload('1'), sha: SHA }]);
+  assert.deepEqual(await uploadPendingFiles({ api, imageStore, content }), [{ path: upload('1'), sha: SHA }]);
   assert.deepEqual(sent, [used]);
 });
 
@@ -45,7 +45,7 @@ test('si el servidor nombra distinto una imagen, la publicación se detiene', as
   section(content, 'hero').image = upload('1');
   const imageStore = createMemoryImageStore({ [upload('1')]: new Blob(['a'], { type: 'image/webp' }) });
   const api = { uploadImage: async () => ({ path: upload('9'), sha: SHA }) };
-  await assert.rejects(uploadPendingImages({ api, imageStore, content }), /llegó al servidor como/);
+  await assert.rejects(uploadPendingFiles({ api, imageStore, content }), /llegó al servidor como/);
 });
 
 test('publishDraft avisa cada paso y manda el contenido, la versión de partida y las imágenes', async () => {

@@ -39,7 +39,7 @@ test('programas: tarjetas, cantidad para el CSS y enlace accesible al formulario
   const content = loadSite();
   const html = programs(section(content, 'programs'), ctxFor(content));
   assert.ok(html.includes('<div class="program-grid" data-cards="5" style="--count: 5">'));
-  assert.ok(html.includes('<h2 id="programs-title">Conoce nuestros <span>programas</span></h2>'));
+  assert.ok(html.includes('<h2 id="programs-title" class="reveal">Conoce nuestros <span>programas</span></h2>'));
   assert.ok(html.includes('<div class="program-icon" aria-hidden="true"><svg><use href="#icon-program-kids" /></svg></div>'));
   assert.ok(html.includes('aria-label="Abrir formulario oficial de Natación niños"><span>Inscribir a un niño</span><svg'));
   assert.equal((html.match(/class="program-card reveal"/g) || []).length, 5);

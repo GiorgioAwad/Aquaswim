@@ -43,7 +43,8 @@ export function App() {
     return (
       <main class="auth">
         <div class="auth-card">
-          <h1>Panel de Aquaswim</h1>
+          <div class="auth-brand"><img src="/logo.png" alt="" />Aquaswim</div>
+          <h1>Accede al editor web</h1>
           <LoginForm api={api} onLoggedIn={showUser} />
         </div>
       </main>

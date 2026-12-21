@@ -3,10 +3,9 @@
   del commit e historial de publicaciones) y el panel (el contador "N cambios
   sin publicar"). No depende del DOM ni de Node.
 */
-import { normalizeContent, sectionDefinition } from './schema.js';
+import { normalizeContent, sectionLabel } from './schema.js';
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const labelOf = (type) => sectionDefinition(type)?.label ?? String(type);
 
 /** Nombres de lo que cambió: ajustes generales, cada sección cambiada y el orden. */
 export function changeSummary(before, after) {
@@ -14,10 +13,15 @@ export function changeSummary(before, after) {
   if (!same(before?.settings, after.settings)) labels.push('Ajustes generales');
   const previous = new Map((before?.sections ?? []).map((item) => [item?.type, item]));
   for (const item of after.sections) {
-    if (!same(previous.get(item.type), item)) labels.push(labelOf(item.type));
+    if (!same(previous.get(item.type), item)) labels.push(sectionLabel(item));
   }
-  const order = (content) => (content?.sections ?? []).map((item) => item?.type).join();
-  if (order(before) !== order(after)) labels.push('Orden de las secciones');
+  const current = new Set(after.sections.map((item) => item.type));
+  for (const [type, item] of previous) {
+    if (!current.has(type) && item) labels.push('Eliminada · ' + sectionLabel(item));
+  }
+  const oldOrder = [...previous.keys()].filter((type) => current.has(type));
+  const newOrder = [...current].filter((type) => previous.has(type));
+  if (!before || !same(oldOrder, newOrder)) labels.push('Orden de las secciones');
   return labels;
 }
 

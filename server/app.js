@@ -13,11 +13,13 @@ import { createUserStore, publicUser, normalizeUsername } from './users.js';
 import { createSessionStore } from './sessions.js';
 import { createLoginLimiter } from './ratelimit.js';
 import { passwordProblem } from './passwords.js';
-import { storeImage, MAX_IMAGE_BYTES } from './images.js';
+import { storeImage, storePdf, MAX_IMAGE_BYTES } from './images.js';
+import { MAX_PDF_BYTES, PDF_TOO_LARGE } from '../src/content/pdf.js';
 import { publish, listPublishes, CONTENT_PATH } from './publish.js';
 import { deployStatus } from './deploy-status.js';
 import { RedisError } from './redis.js';
 import { GitHubError } from './github.js';
+import { reelCover } from './reel-cover.js';
 
 const JSON_LIMIT = 1024 * 1024;
 const SHA = /^[0-9a-f]{40}$/;
@@ -117,6 +119,11 @@ async function uploadImage({ request, github, redis }) {
   return json(201, await storeImage(bytes, { github, redis }));
 }
 
+async function uploadPdf({ request, github, redis }) {
+  const bytes = await readBytes(request, MAX_PDF_BYTES, PDF_TOO_LARGE);
+  return json(201, await storePdf(bytes, { github, redis }));
+}
+
 async function publishContent({ request, github, redis, branch, user, now }) {
   const body = await readJson(request, JSON_LIMIT);
   return json(200, await publish(body, { github, redis, branch, user, now }));
@@ -156,6 +163,8 @@ const ROUTES = {
   },
   content: { GET: { auth: 'session', handler: getContent } },
   images: { POST: { auth: 'session', handler: uploadImage } },
+  documents: { POST: { auth: 'session', handler: uploadPdf } },
+  'reel-cover': { POST: { auth: 'session', handler: reelCover } },
   publish: { POST: { auth: 'session', handler: publishContent } },
   'publish/:id': { GET: { auth: 'session', handler: getDeployStatus } },
   history: { GET: { auth: 'session', handler: getHistory } },

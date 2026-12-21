@@ -4,49 +4,11 @@
   Ejecutar con `npm run test:e2e`. El estado de la API simulada se comparte
   entre pruebas del archivo, así que las que publican van al final.
 */
-import { after, before, test } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createServer } from 'vite';
-import { chromium } from 'playwright-core';
 import { DEV_USERS } from '../fakes/backend.js';
-
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const CHROME = process.env.CHROME_PATH ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PORT = 5199;
-const BASE = `http://localhost:${PORT}`;
-
-let server;
-let browser;
-
-before(async () => {
-  server = await createServer({ root: ROOT, logLevel: 'error', server: { host: 'localhost', port: PORT, strictPort: true } });
-  await server.listen();
-  browser = await chromium.launch({ headless: true, executablePath: CHROME });
-});
-
-after(async () => {
-  await browser?.close();
-  await server?.close();
-});
-
-async function login(page, { username, password }) {
-  await page.getByLabel('Usuario').fill(username);
-  await page.getByLabel('Contraseña', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Entrar' }).click();
-}
-
-async function openPanel({ viewport = { width: 1440, height: 900 }, user = DEV_USERS.admin } = {}) {
-  const context = await browser.newContext({ viewport });
-  const page = await context.newPage();
-  await page.goto(`${BASE}/admin/`);
-  await login(page, user);
-  await page.locator('.topbar-status').waitFor();
-  return { context, page };
-}
-
-const waitForText = (locator, text) => locator.filter({ hasText: text }).first().waitFor({ timeout: 15000 });
+import { BASE, ROOT, browser, login, openPanel, waitForText } from './panel-helper.js';
 
 test('rechaza una contraseña incorrecta sin decir si el usuario existe', async () => {
   const context = await browser.newContext();
@@ -139,7 +101,7 @@ test('un clic en la vista previa abre el formulario de esa sección', async () =
   const { context, page } = await openPanel();
   const team = page.frameLocator('.preview-frame').locator('#equipo');
   await team.waitFor();
-  await team.dispatchEvent('click');
+  await team.locator('h2').click();
   await waitForText(page.locator('.form-title'), 'Equipo');
   await context.close();
 });
@@ -160,6 +122,91 @@ test('en el celular, editar y la vista previa van en pestañas', async () => {
   assert.equal(await list.isVisible(), false);
   await page.getByRole('tab', { name: 'Editar' }).click();
   await list.waitFor();
+  await context.close();
+});
+
+test('importa la portada desde un enlace y permite reemplazarla o recuperarla', async () => {
+  const { context, page } = await openPanel();
+  const codes = [];
+  await page.route('**/api/reel-cover', async (route) => {
+    const { code } = route.request().postDataJSON();
+    codes.push(code);
+    if (code === 'Oculto123') {
+      return route.fulfill({ status: 422, json: { error: 'Instagram no entregó la portada. Sube una imagen.' } });
+    }
+    return route.fulfill({ path: join(ROOT, 'public/media/reel-2.webp'), contentType: 'image/webp' });
+  });
+  await page.getByRole('button', { name: 'Videos', exact: true }).click();
+  await page.locator('.list-item-title').first().click();
+  const link = page.getByLabel('Enlace del reel');
+  const cover = page.locator('.reel-cover');
+  await link.fill('https://www.instagram.com/reel/Nuevo123/?igsh=abc');
+  await waitForText(cover, 'Portada importada');
+  const automatic = await cover.locator('img').getAttribute('src');
+  assert.ok(automatic.startsWith('blob:'));
+  await cover.locator('input[type=file]').setInputFiles(join(ROOT, 'public/media/pool.webp'));
+  await waitForText(cover, 'imagen que elegiste');
+  assert.notEqual(await cover.locator('img').getAttribute('src'), automatic);
+  await cover.getByText('Usar portada de Instagram').click();
+  await waitForText(cover, 'Portada importada');
+  assert.equal(await cover.locator('img').getAttribute('src'), automatic);
+  await link.fill('https://example.com/reel/NoValido/');
+  await waitForText(cover, 'Pega el enlace completo');
+  await link.fill('https://instagram.com/reel/Oculto123/');
+  await waitForText(cover, 'Instagram no entregó');
+  assert.equal(await cover.locator('img').count(), 0);
+  await cover.locator('input[type=file]').setInputFiles(join(ROOT, 'public/media/pool.webp'));
+  await waitForText(cover, 'imagen que elegiste');
+  assert.deepEqual(codes, ['Nuevo123', 'Nuevo123', 'Oculto123']);
+  await page.reload();
+  await page.getByRole('button', { name: 'Videos', exact: true }).click();
+  await page.locator('.list-item-title').first().click();
+  assert.equal(await link.inputValue(), 'https://www.instagram.com/reel/Oculto123/');
+  await cover.locator('img[src^="blob:"]').waitFor();
+  await context.close();
+});
+
+test('agrega y revisa una sección personalizada y confirma antes de quitarla', async () => {
+  const { context, page } = await openPanel();
+  await page.getByRole('button', { name: 'Agregar sección' }).click();
+  await page.getByLabel('Nombre de la sección').fill('Eventos');
+  await page.getByRole('button', { name: 'Crear sección' }).click();
+  await page.getByLabel('Texto de la sección').fill('Calendario de natación');
+  await waitForText(page.frameLocator('.preview-frame').locator('.custom-section'), 'Calendario de natación');
+  await page.locator('.topbar-status').click();
+  await waitForText(page.locator('.review'), 'Nueva sección');
+  await page.locator('.review').getByText('Eventos').click();
+  await page.getByRole('button', { name: 'Eliminar sección' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Eliminar sección' }).click();
+  await waitForText(page.locator('.topbar-status'), 'Todo publicado');
+  await context.close();
+});
+
+test('en el celular agrega un reel y conserva la foto elegida aunque Instagram responda tarde', async () => {
+  const { context, page } = await openPanel({ viewport: { width: 390, height: 844 } });
+  let release;
+  const hold = new Promise((resolve) => { release = resolve; });
+  await page.route('**/api/reel-cover', async (route) => {
+    await hold;
+    await route.fulfill({ path: join(ROOT, 'public/media/reel-2.webp'), contentType: 'image/webp' });
+  });
+  await page.getByRole('button', { name: 'Videos', exact: true }).click();
+  await page.getByRole('button', { name: 'Agregar reel' }).click();
+  const item = page.locator('.list-item').last();
+  const request = page.waitForRequest('**/api/reel-cover');
+  await item.getByLabel('Enlace del reel').fill('https://instagram.com/reel/Prueba123/');
+  await request;
+  await item.locator('input[type=file]').setInputFiles(join(ROOT, 'public/media/pool.webp'));
+  await waitForText(item, 'imagen que elegiste');
+  const url = await item.locator('.image-thumb').getAttribute('src');
+  release();
+  await item.getByLabel('Antetítulo', { exact: true }).fill('Invitación');
+  await item.getByLabel('Título', { exact: true }).fill('Clase de prueba');
+  await item.getByLabel('Descripción de la portada').fill('Piscina');
+  await page.getByRole('tab', { name: 'Vista previa' }).click();
+  const video = page.frameLocator('.preview-frame').locator('[data-reel="Prueba123"] img');
+  await video.waitFor();
+  assert.equal(await video.getAttribute('src'), url);
   await context.close();
 });
 

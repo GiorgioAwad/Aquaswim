@@ -8,8 +8,8 @@
   sirve Vercel desde public/uploads/ después de publicar.
 */
 
-const UPLOAD = /^\/uploads\/([0-9a-f]{32}\.(webp|jpg|png))$/;
-const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
+const UPLOAD = /^\/uploads\/([0-9a-f]{32}\.(webp|jpg|png|pdf))$/;
+const TYPES = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf' };
 // Cabeceras propias de la conexión de Node, que no forman parte de la petición.
 const HOP_BY_HOP = new Set(['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'http2-settings']);
 

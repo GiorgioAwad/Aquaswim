@@ -1,4 +1,5 @@
 import { esc } from './escape.js';
+import { googleFontsHref } from '../content/block-style.js';
 import { findSection, isExternal } from './parts.js';
 
 export const SITE_URL = 'https://www.corporacionaquaswim.com';
@@ -48,6 +49,7 @@ export function structuredData(content) {
 export function renderHead(content) {
   const { seo } = content.settings;
   const image = absoluteUrl(seo.ogImage);
+  const fonts = googleFontsHref(content);
   return [
     `<title>${esc(seo.title)}</title>`,
     `<meta name="description" content="${esc(seo.description)}" />`,
@@ -58,6 +60,7 @@ export function renderHead(content) {
     `<meta name="twitter:title" content="${esc(seo.ogTitle)}" />`,
     `<meta name="twitter:description" content="${esc(seo.ogDescription)}" />`,
     `<meta name="twitter:image" content="${esc(image)}" />`,
+    ...(fonts ? [`<link rel="stylesheet" href="${esc(fonts)}" />`] : []),
     `<script type="application/ld+json">\n${jsonForScript(structuredData(content))}\n</script>`
   ].join('\n    ');
 }

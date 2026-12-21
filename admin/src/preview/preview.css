@@ -1,9 +1,28 @@
-/* Solo en la vista previa del panel: todo visible y sin animación de entrada,
-   y un contorno sobre lo que se puede editar con un clic. */
+/* Controles de edición exclusivos de la vista previa del panel. */
 html { scroll-behavior: auto; }
 .reveal, .reveal.is-visible { transition: none !important; }
-[data-section-index], .site-header, .site-footer { cursor: pointer; }
-[data-section-index]:hover, .site-footer:hover { outline: 2px dashed rgba(69, 222, 216, .7); outline-offset: -2px; }
-[data-section-index].preview-selected { outline: 3px solid #45ded8; outline-offset: -3px; }
-.floating-whatsapp { pointer-events: none; }
+h1 .line i { transform: none; transition: none; }
+.stats-card.is-visible .stat { animation: none; opacity: 1; }
+[data-section], .site-header, .site-footer { cursor: pointer; }
+:is([data-piece-index], [data-preview-item]), :is([data-piece-index], [data-preview-item]) :is(a, button) { cursor: grab; user-select: none; }
+.preview-hover { outline: 2px dashed #45ded8; outline-offset: -2px; }
+.preview-selected, [data-section]:focus-visible, [data-preview-item]:focus-visible { outline: 3px solid #45ded8; outline-offset: -3px; }
+.preview-moving { opacity: .6; }
+.preview-dragging, .preview-dragging * { cursor: grabbing !important; user-select: none; }
+.preview-dragging ~ .preview-tools { visibility: hidden; }
+.preview-tools, .preview-drop-line { position: fixed; z-index: 200; }
+.preview-tools[hidden], .preview-tools button[hidden], .preview-drop-line[hidden] { display: none; }
+.preview-tools { display: flex; gap: 2px; padding: 3px; border: 1px solid #45ded8; border-radius: 10px; background: #061c29; color: #f0feff; transform: scale(var(--preview-ui-scale, 1)); transform-origin: top left; }
+.preview-tools button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 34px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: 700 13px/1 "DM Sans", sans-serif; cursor: pointer; }
+.preview-tools button:hover, .preview-tools button:focus-visible { color: #cafffa; background: #15394b; }
+.preview-tools button:focus-visible { outline: 2px solid #45ded8; }
+.preview-tools [data-preview-handle] { background: #63e6d8; color: #061c29; touch-action: none; cursor: grab; }
+.preview-tools [data-preview-handle]:hover, .preview-tools [data-preview-handle]:focus-visible { background: #a8fff0; color: #061c29; }
+.preview-tools svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.preview-drop-line { width: var(--drop-length); height: 5px; border-radius: 4px; background: #8bfff1; box-shadow: 0 1px 5px #061c29; transform: translateY(-50%); pointer-events: none; }
+.preview-drop-vertical { width: 5px; height: var(--drop-length); transform: translateX(-50%); }
+@media (pointer: coarse) { .preview-tools button { min-height: 44px; } }
+.location-map iframe, .signup-form select { pointer-events: none; }
+.main-nav.open { overflow-y: auto; justify-content: flex-start; }
+.program-card.is-visible:hover, .program-card:hover .program-copy, .identity-card.is-visible:hover { transform: none; }
 .preview-waiting { margin: 0; padding: 48px; color: #a9c8d5; font: 500 16px/1.5 "DM Sans", sans-serif; }

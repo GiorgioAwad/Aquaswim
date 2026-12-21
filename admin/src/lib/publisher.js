@@ -1,27 +1,26 @@
 /*
   Publicación desde el panel:
-    1. sube cada imagen pendiente que usa el borrador, una petición por
-       imagen, por el límite de 4,5 MB del cuerpo en Vercel;
-    2. envía el contenido con la versión de partida y las imágenes;
+    1. sube cada archivo pendiente que usa el borrador en una petición separada;
+    2. envía el contenido con la versión de partida y los archivos;
     3. consulta el estado del despliegue cada 5 s, durante 5 minutos como máximo.
   describePublishError traduce un error a lo que el panel debe mostrar.
 */
-import { collectImages } from '../../../src/content/schema.js';
+import { collectFiles } from '../../../src/content/schema.js';
 
 export const POLL_INTERVAL_MS = 5000;
 export const POLL_TIMEOUT_MS = 5 * 60 * 1000;
 export const PUBLISH_FAILED = 'No se pudo publicar, inténtalo en unos minutos.';
 
-/** Rutas de imagen que usa el contenido, sin repetir. */
-export const imagePaths = (content) => new Set(collectImages(content).map(({ value }) => value));
+export const filePaths = (content) => new Set(collectFiles(content).map(({ value }) => value));
 
-export async function uploadPendingImages({ api, imageStore, content }) {
+export async function uploadPendingFiles({ api, imageStore, content }) {
   const pending = new Set(await imageStore.keys());
   const uploaded = [];
-  for (const path of imagePaths(content)) {
+  for (const path of filePaths(content)) {
     if (!pending.has(path)) continue;
-    const result = await api.uploadImage(await imageStore.get(path));
-    if (result.path !== path) throw new Error(`La imagen ${path} llegó al servidor como ${result.path}.`);
+    const blob = await imageStore.get(path);
+    const result = await (path.endsWith('.pdf') ? api.uploadPdf(blob) : api.uploadImage(blob));
+    if (result.path !== path) throw new Error(`El archivo ${path} llegó al servidor como ${result.path}.`);
     uploaded.push({ path: result.path, sha: result.sha });
   }
   return uploaded;
@@ -29,7 +28,8 @@ export async function uploadPendingImages({ api, imageStore, content }) {
 
 export async function publishDraft({ api, imageStore, content, baseCommit, onStep = () => {} }) {
   onStep('uploading');
-  const images = await uploadPendingImages({ api, imageStore, content });
+  // `images` es el campo de la API que recibe las referencias de archivos subidos.
+  const images = await uploadPendingFiles({ api, imageStore, content });
   onStep('publishing');
   return api.publish({ content, baseCommit, images });
 }

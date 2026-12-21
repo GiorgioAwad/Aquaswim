@@ -8,18 +8,24 @@
 import { renderHead } from './head.js';
 import { SKIP_LINK, renderHeader, renderFooter, renderFloatingWhatsapp, renderReelDialog } from './chrome.js';
 import { sectionId } from './parts.js';
-import { render as hero } from './sections/hero.js';
-import { render as stats } from './sections/stats.js';
-import { render as programs } from './sections/programs.js';
-import { render as institutional } from './sections/institutional.js';
-import { render as method } from './sections/method.js';
-import { render as team } from './sections/team.js';
-import { render as reels } from './sections/reels.js';
-import { render as resources } from './sections/resources.js';
-import { render as location } from './sections/location.js';
-import { render as signup } from './sections/signup.js';
+import { isCustom } from '../content/schema.js';
+import * as customModule from './sections/custom.js';
+import * as heroModule from './sections/hero.js';
+import * as statsModule from './sections/stats.js';
+import * as programsModule from './sections/programs.js';
+import * as institutionalModule from './sections/institutional.js';
+import * as methodModule from './sections/method.js';
+import * as teamModule from './sections/team.js';
+import * as reelsModule from './sections/reels.js';
+import * as resourcesModule from './sections/resources.js';
+import * as locationModule from './sections/location.js';
+import * as signupModule from './sections/signup.js';
 
-export const RENDERERS = { hero, stats, programs, institutional, method, team, reels, resources, location, signup };
+const MODULES = {
+  hero: heroModule, stats: statsModule, programs: programsModule, institutional: institutionalModule, method: methodModule,
+  team: teamModule, reels: reelsModule, resources: resourcesModule, location: locationModule, signup: signupModule
+};
+export const RENDERERS = Object.fromEntries(Object.entries(MODULES).map(([type, module]) => [type, module.render]));
 
 /** Primera sección visible después de la portada que tiene ancla y etiqueta de menú. */
 const nextAnchor = (content) => {
@@ -33,10 +39,12 @@ export function renderPage(content) {
   const main = content.sections
     .filter((item) => item.visible)
     .map((item) => {
-      if (typeof item.type !== 'string' || !Object.hasOwn(RENDERERS, item.type)) {
+      const module = isCustom(item.type) ? customModule : Object.hasOwn(MODULES, item.type) && MODULES[item.type];
+      if (typeof item.type !== 'string' || !module) {
         throw new Error(`Tipo de sección desconocido: ${item.type}`);
       }
-      return `      ${RENDERERS[item.type](item, ctx)}`;
+      // Cada sección dibuja sus piezas, libres incluidas, en el orden de `pieces`.
+      return `      ${module.render(item, ctx)}`;
     })
     .join('\n\n');
   const body = [

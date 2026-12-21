@@ -86,6 +86,24 @@ tocar código. Puede cambiar textos, imágenes, programas, reels y enlaces,
 reordenar u ocultar secciones y editar los ajustes generales. Mientras edita,
 ve la web real en una vista previa en vivo, en escritorio y en celular.
 
+- **Secciones.** Con «Agregar sección» crea un bloque con título, texto y
+  foto opcional. Aparece al final. Usa «Ordenar» para moverlo y «Navegación»
+  para enlazarlo en el menú o el pie de página. Solo se pueden eliminar
+  las secciones personalizadas. Las originales se pueden ocultar, salvo la portada.
+- **Revisión.** Pulsa el contador de cambios sin publicar para ver qué
+  se modificó y volver al formulario correspondiente.
+- **Textos e imágenes.** Abre una sección y usa «Agregar texto» o «Agregar
+  imagen» para insertar bloques entre esa sección y la siguiente. Las flechas
+  cambian el orden. Si ocultas o reordenas la sección, sus bloques la acompañan.
+  Usa el botón de dos flechas «Mover o copiar» junto a un campo o bloque para
+  enviarlo a otra sección. Puedes elegir una posición o un campo compatible.
+  Si ese campo ya tiene contenido, «Intercambiar» conserva ambos valores.
+  Revisa las descripciones de las fotos y completa los campos obligatorios
+  antes de publicar.
+- **Vista previa.** Selecciona una sección o una tarjeta para editarla.
+  Los enlaces del menú abren su sección y los programas y reels abren su ficha.
+  Cuando falta un campo, la vista previa puede mostrar un ejemplo temporal.
+  El ejemplo no se guarda. Para publicar, completa los campos marcados.
 - **Borrador.** Los cambios quedan como borrador en el navegador de cada
   persona, también las fotos elegidas, hasta que los publica. Cerrar la
   pestaña no los pierde.
@@ -163,7 +181,18 @@ publicaciones están en Redis.
 La sección `#videos` muestra reels elegidos a mano. El embed de Instagram se
 carga solo cuando alguien abre un video, no al cargar la página.
 
-Para cambiar un video, edita su elemento en la sección `reels` de
+En el panel, abre **Videos** y selecciona un reel o pulsa **Agregar reel**.
+Pega el enlace de Instagram. El servidor intenta descargar la portada pública
+y el navegador la recorta al centro en formato 9:16. Si la imagen no está
+disponible o prefieres otra, sube un JPG, PNG o WebP. Puedes volver a importar
+la portada con «Usar portada de Instagram». Revisa los textos, la descripción
+accesible y el recorte antes de publicar.
+
+La ruta autenticada `POST /api/reel-cover` recibe solo el código. La imagen se
+guarda en el borrador y se publica como archivo local junto con las otras fotos.
+La descarga requiere acceso a Instagram, incluso con el panel de prueba local.
+
+Para cambiar un video directamente en el repositorio, edita su elemento en la sección `reels` de
 `content/site.json`:
 
 1. `code`: el código de la URL del reel.

@@ -21,13 +21,14 @@ export class ApiError extends Error {
 const isJson = (response) => (response.headers.get('content-type') ?? '').includes('application/json');
 
 export function createApi({ fetch, base = '/api' }) {
-  async function request(method, path, { json, body, contentType } = {}) {
+  async function request(method, path, { json, body, contentType, image, signal } = {}) {
     const headers = {};
     if (json !== undefined) headers['content-type'] = 'application/json';
     else if (contentType) headers['content-type'] = contentType;
     let response;
     try {
       response = await fetch(`${base}/${path}`, {
+        signal,
         method,
         headers,
         body: json !== undefined ? JSON.stringify(json) : body,
@@ -36,6 +37,7 @@ export function createApi({ fetch, base = '/api' }) {
     } catch {
       throw new ApiError(0, OFFLINE_ERROR, { code: 'offline' });
     }
+    if (image && response.ok && response.headers.get('content-type')?.startsWith('image/')) return response.blob();
     if (!isJson(response)) throw new ApiError(response.status, GENERIC_ERROR, { code: 'notJson' });
     let data;
     try {
@@ -58,7 +60,9 @@ export function createApi({ fetch, base = '/api' }) {
     changePassword: (currentPassword, newPassword) =>
       request('POST', 'password', { json: { currentPassword, newPassword } }),
     content: () => request('GET', 'content'),
+    reelCover: (code, signal) => request('POST', 'reel-cover', { json: { code }, image: true, signal }),
     uploadImage: (blob) => request('POST', 'images', { body: blob, contentType: blob.type || 'application/octet-stream' }),
+    uploadPdf: (blob) => request('POST', 'documents', { body: blob, contentType: 'application/pdf' }),
     publish: ({ content, baseCommit, images }) => request('POST', 'publish', { json: { content, baseCommit, images } }),
     deployStatus: (commit) => request('GET', `publish/${commit}`),
     history: () => request('GET', 'history'),

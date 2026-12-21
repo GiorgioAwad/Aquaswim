@@ -10,7 +10,7 @@
     4. registra autor, fecha, commit y resumen en Redis, en la lista de su rama.
   El nombre de quien publica queda solo en Redis, no en el repositorio público.
 */
-import { normalizeContent, validateContent, collectImages, serializeContent } from '../src/content/schema.js';
+import { normalizeContent, validateContent, collectFiles, serializeContent } from '../src/content/schema.js';
 import { changeSummary } from '../src/content/changes.js';
 import { renderPage } from '../src/render/index.js';
 import { HttpError } from './http.js';
@@ -30,8 +30,8 @@ const conflict = () => new HttpError(409, 'Alguien publicó cambios mientras edi
 // El resumen vive en src/content/changes.js porque el panel cuenta los cambios igual.
 export { changeSummary };
 
-/** Entradas del árbol para las imágenes nuevas; error si una imagen no existe ni se subió. */
-async function imageEntries(content, images, { github, redis, treeSha }) {
+/** Entradas del árbol para los archivos nuevos, verificados contra el registro de subidas. */
+async function fileEntries(content, images, { github, redis, treeSha }) {
   const existing = await github.getTreePaths(treeSha);
   const offered = new Map();
   for (const image of Array.isArray(images) ? images : []) {
@@ -41,14 +41,15 @@ async function imageEntries(content, images, { github, redis, treeSha }) {
   }
   const entries = new Map();
   const errors = [];
-  for (const { path, value } of collectImages(content)) {
+  for (const { path, value } of collectFiles(content)) {
     const repoPath = `public${value}`;
     if (existing.has(repoPath) || entries.has(repoPath)) continue;
     const sha = offered.get(value);
     if (sha && (await redis.command(['GET', uploadKey(sha)])) === value) {
       entries.set(repoPath, { path: repoPath, sha });
     } else {
-      errors.push({ path, message: 'No se encontró esta imagen. Vuelve a subirla.' });
+      const message = value.endsWith('.pdf') ? 'No se encontró este PDF. Vuelve a subirlo.' : 'No se encontró esta imagen. Vuelve a subirla.';
+      errors.push({ path, message });
     }
   }
   if (errors.length) throw invalid(errors);
@@ -82,11 +83,11 @@ export async function publish(body, { github, redis, branch, user, now = () => n
   if (current && same(current, content)) return { status: 'unchanged', commit: head };
 
   const { tree: baseTree } = await github.getCommit(head);
-  const imageFiles = await imageEntries(content, images, { github, redis, treeSha: baseTree });
+  const files = await fileEntries(content, images, { github, redis, treeSha: baseTree });
   const summary = changeSummary(current, content);
   const tree = await github.createTree(baseTree, [
     { path: CONTENT_PATH, content: serializeContent(content) },
-    ...imageFiles
+    ...files
   ]);
   const commit = await github.createCommit({
     message: `Actualiza el contenido desde el panel\n\nCambios: ${summary.join(', ')}`,

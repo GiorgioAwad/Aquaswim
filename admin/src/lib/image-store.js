@@ -1,6 +1,6 @@
 /*
-  Imágenes pendientes de publicar, guardadas en IndexedDB por su ruta
-  (/uploads/<hash>.webp). Sobreviven a cerrar la pestaña, igual que el
+  Archivos pendientes de publicar, guardados en IndexedDB por su ruta
+  (/uploads/<hash>.<ext>). Sobreviven a cerrar la pestaña, igual que el
   borrador. Se borran cuando ya están publicadas o cuando se descarta.
 */
 const DB_NAME = 'aquaswim-panel';

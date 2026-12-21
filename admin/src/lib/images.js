@@ -9,7 +9,7 @@ export const MAX_SIDE = 2000;
 export const QUALITY = 0.82;
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const EXTENSIONS = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
+const EXTENSIONS = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
 
 export class ImageError extends Error {}
 

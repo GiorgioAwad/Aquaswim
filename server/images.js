@@ -1,17 +1,16 @@
 /*
-  Imágenes subidas desde el panel. El panel ya las convierte a WebP; aquí se
-  comprueba el tipo real por los primeros bytes y el peso, y el nombre sale
-  del hash del contenido. Cada subida crea un blob en GitHub (todavía fuera
-  de cualquier commit) y queda anotada en Redis 24 horas: al publicar solo se
-  aceptan blobs anotados, con la misma ruta.
+  Archivos subidos desde el panel. Se comprueban el formato y el tamaño, y el
+  nombre sale del hash del contenido. Cada subida crea un blob en GitHub
+  fuera del commit y queda anotada en Redis hasta que se publique o caduque.
 */
 import { createHash } from 'node:crypto';
 import { HttpError } from './http.js';
+import { hasPdfMarkers, INVALID_PDF, MAX_PDF_BYTES, PDF_TOO_LARGE } from '../src/content/pdf.js';
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const UPLOAD_TTL_SECONDS = 24 * 60 * 60;
 
-const EXTENSIONS = { webp: 'webp', jpeg: 'jpg', png: 'png' };
+const EXTENSIONS = { webp: 'webp', jpeg: 'jpg', png: 'png', pdf: 'pdf' };
 const ascii = (text) => [...text].map((char) => char.charCodeAt(0));
 const startsWith = (bytes, signature, offset = 0) =>
   signature.every((byte, index) => bytes[offset + index] === byte);
@@ -30,13 +29,23 @@ export function uploadPath(bytes, type) {
 
 export const uploadKey = (blobSha) => `upload:${blobSha}`;
 
-export async function storeImage(bytes, { github, redis }) {
-  if (bytes.length === 0) throw new HttpError(400, 'La imagen está vacía.');
-  if (bytes.length > MAX_IMAGE_BYTES) throw new HttpError(413, 'La imagen pesa más de 2 MB.');
-  const type = detectImageType(bytes);
-  if (!type) throw new HttpError(415, 'El archivo no es una imagen WebP, JPEG o PNG.');
+async function storeUpload(bytes, type, { github, redis }) {
   const path = uploadPath(bytes, type);
   const sha = await github.createBlob(bytes);
   await redis.command(['SET', uploadKey(sha), path, 'EX', UPLOAD_TTL_SECONDS]);
   return { path, sha };
+}
+
+export async function storeImage(bytes, stores) {
+  if (bytes.length === 0) throw new HttpError(400, 'La imagen está vacía.');
+  if (bytes.length > MAX_IMAGE_BYTES) throw new HttpError(413, 'La imagen pesa más de 2 MB.');
+  const type = detectImageType(bytes);
+  if (!type) throw new HttpError(415, 'El archivo no es una imagen WebP, JPEG o PNG.');
+  return storeUpload(bytes, type, stores);
+}
+
+export async function storePdf(bytes, stores) {
+  if (bytes.length > MAX_PDF_BYTES) throw new HttpError(413, PDF_TOO_LARGE);
+  if (!hasPdfMarkers(bytes)) throw new HttpError(415, INVALID_PDF);
+  return storeUpload(bytes, 'pdf', stores);
 }

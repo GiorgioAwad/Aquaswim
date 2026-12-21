@@ -123,3 +123,28 @@ test('reloaded reemplaza lo publicado y el borrador por la versión nueva', () =
 test('una acción desconocida es un error de programación', () => {
   assert.throws(() => editorReducer(loaded(), { type: 'otra' }), /Acción desconocida: otra/);
 });
+
+test('deshacer revierte una edición de texto como un paso y omite movimientos sin efecto', () => {
+  const first = loaded();
+  const path = ['sections', 0, 'lead'];
+  const undoGroup = {};
+  const typing = (state, value) => editorReducer(state, { type: 'edit', path, value, undoGroup });
+  let state = typing(first, 'Uno');
+  state = typing(state, 'Uno dos');
+  assert.equal(editorReducer(state, { type: 'sectionMove', from: 2, to: 2 }), state);
+  assert.equal(state.undo.length, 1);
+  assert.equal(editorReducer(state, { type: 'undo' }).draft, first.draft);
+  assert.equal(typing(state, first.draft.sections[0].lead).undo.length, 0);
+});
+
+test('publicar conserva los pasos de deshacer hechos después de enviar el borrador', () => {
+  const initial = loaded();
+  const sent = edit(initial, ['sections', 0, 'eyebrow'], 'Publicado');
+  let state = edit(sent, ['sections', 0, 'lead'], 'Cambio posterior');
+  state = editorReducer(state, { type: 'accepted', content: sent.draft, commit: C });
+  assert.equal(state.undo.length, 1);
+  state = editorReducer(state, { type: 'undo' });
+  assert.equal(state.draft, sent.draft);
+  assert.equal(state.undo.length, 0);
+  assert.equal(state.baseCommit, C);
+});

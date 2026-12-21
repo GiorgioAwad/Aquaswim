@@ -57,6 +57,7 @@ export function UsersDialog({ api, call, currentUser, onClose }) {
         setSecret({ name: user.name, password: temporaryPassword });
       } else {
         await call(() => api.deleteUser(user.username));
+        setSecret(null);
         await load();
       }
     });

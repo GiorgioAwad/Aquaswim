@@ -10,6 +10,11 @@
   "sections.2.items.0.name", para que el panel lo señale junto al campo.
 */
 
+import { validateBlockExtras } from './block-style.js';
+import { MAX_PIECES, isFreePiece, freeKind, piecesFor, migrateBlocks } from './pieces.js';
+import { REEL_CODE } from './reel.js';
+import { PDF_PATH } from './pdf.js';
+
 export const IMAGE_PATH = /^\/((media|uploads)\/)?[A-Za-z0-9_-][A-Za-z0-9._-]*\.(webp|jpe?g|png)$/;
 const ANCHOR = /^#[a-z0-9-]+$/;
 
@@ -55,9 +60,74 @@ const link = (key, label) => group(key, label, [
   url('href', 'Enlace')
 ]);
 
-/** Busca una definición solo entre las claves propias (evita 'constructor', '__proto__', etc.). */
-export const sectionDefinition = (type) =>
-  typeof type === 'string' && Object.hasOwn(SECTION_TYPES, type) ? SECTION_TYPES[type] : undefined;
+// Las secciones libres tienen un ancla estable aunque se cambie el título o el orden.
+export const isCustom = (type) => typeof type === 'string' && /^extra-[a-f0-9]{12}$/.test(type);
+const customFields = [
+  text('title', 'Título'),
+  textarea('body', 'Texto de la sección', { max: 2000 }),
+  image('image', 'Foto (opcional)', { required: false }),
+  text('imageAlt', 'Descripción de la foto', { required: false, max: 200 }),
+  nav
+];
+
+// Bloques opcionales entre secciones. La presencia de la clave identifica
+// el tipo incluso mientras el editor todavía no ha escrito o elegido nada.
+export const BLOCKS = {
+  ...list('blocks', 'Textos e imágenes', {
+    min: 0, max: 30, itemLabel: 'text',
+    fields: [
+      textarea('text', 'Texto del bloque', { max: 4000, required: false }),
+      image('image', 'Imagen del bloque', { required: false }),
+      text('imageAlt', 'Descripción de la imagen', { max: 200, required: false })
+    ]
+  }),
+  optional: true
+};
+
+export const blockKind = (block) => Object.hasOwn(block, 'text') ? 'text' : 'image';
+const PDF_FIELDS = [
+  { key: 'pdf', type: 'pdf', label: 'Archivo PDF', required: true },
+  text('pdfLabel', 'Nombre del documento')
+];
+
+export function blockFields(block) {
+  const kind = freeKind(block);
+  if (kind === 'pdf') return PDF_FIELDS;
+  return BLOCKS.fields
+    .filter((field) => kind === 'text' ? field.key === 'text' : field.key !== 'text')
+    .map((field) => ({ ...field, required: true }));
+}
+
+export function sectionDefinition(type) {
+  const definition = isCustom(type) ? { label: 'Sección personalizada', id: type, fields: customFields }
+    : typeof type === 'string' && Object.hasOwn(SECTION_TYPES, type) ? SECTION_TYPES[type] : undefined;
+  return definition && { ...definition };
+}
+
+export const sectionLabel = (item) => isCustom(item.type)
+  ? String(item.title ?? '').trim() || 'Nueva sección'
+  : sectionDefinition(item.type)?.label ?? String(item.type);
+
+/** Campos de las piezas de plantilla que se quitaron de la sección (se conservan, pero no son obligatorios). */
+const removedFields = (item) => {
+  if (!Array.isArray(item.pieces)) return new Set();
+  const present = new Set(item.pieces.filter((piece) => isObject(piece) && typeof piece.ref === 'string').map((piece) => piece.ref));
+  return new Set(piecesFor(item.type).filter((piece) => !present.has(piece.id)).flatMap((piece) => piece.fields));
+};
+
+export function sectionFields(item) {
+  const removed = removedFields(item);
+  const fields = sectionDefinition(item.type).fields.map((field) => (removed.has(field.key) ? { ...field, removed: true } : field));
+  if (!isCustom(item.type)) return fields;
+  const hasFree = Array.isArray(item.pieces) && item.pieces.some((piece) => isObject(piece) && isFreePiece(piece));
+  return fields.map((field) => {
+    if (field.key === 'body' && (item.image || hasFree)) return { ...field, required: false };
+    if (field.key === 'imageAlt' && item.image) {
+      return { ...field, required: true, requiredMessage: 'Describe la foto o quítala si solo quieres mostrar texto.' };
+    }
+    return field;
+  });
+}
 
 export const SECTION_TYPES = {
   hero: {
@@ -223,15 +293,16 @@ export const SECTION_TYPES = {
         multipleOf: 3,
         itemLabel: 'title',
         fields: [
-          text('code', 'Código del reel', {
-            max: 20,
-            pattern: /^[A-Za-z0-9_-]{5,20}$/,
-            patternMessage: 'Pega solo el código: en instagram.com/reel/DbUTPzYRWLS/ el código es DbUTPzYRWLS.'
+          text('code', 'Enlace del reel', {
+            requiredMessage: 'Pega el enlace del reel de Instagram.',
+            max: 2048,
+            pattern: REEL_CODE,
+            patternMessage: 'Pega el enlace completo del reel, por ejemplo https://www.instagram.com/reel/DbUTPzYRWLS/'
           }),
           text('eyebrow', 'Antetítulo', { max: 40 }),
           text('title', 'Título', { max: 60 }),
-          image('image', 'Miniatura (formato vertical 9:16)'),
-          text('imageAlt', 'Descripción de la miniatura (para accesibilidad)', { max: 200 })
+          image('image', 'Portada del reel', { crop: [720, 1280], requiredMessage: 'Importa la portada de Instagram o sube una imagen.' }),
+          text('imageAlt', 'Descripción de la portada (para accesibilidad)', { max: 200 })
         ]
       })
     ]
@@ -348,7 +419,7 @@ function validateString(field, value, path, report) {
   if (typeof value !== 'string') return report.error(path, 'Debe ser texto.');
   const trimmed = value.trim();
   if (!trimmed) {
-    if (field.required) report.error(path, 'Este campo es obligatorio.');
+    if (field.required) report.error(path, field.requiredMessage ?? 'Este campo es obligatorio.');
     return;
   }
   if (field.max && value.length > field.max) report.error(path, `Máximo ${field.max} caracteres.`);
@@ -370,17 +441,21 @@ function validateString(field, value, path, report) {
     }
   }
   if (field.type === 'image' && !IMAGE_PATH.test(value)) report.error(path, 'Imagen no válida.');
+  if (field.type === 'pdf' && !PDF_PATH.test(value)) report.error(path, 'Archivo PDF no válido. Vuelve a subirlo.');
 }
 
 function validateFields(fields, object, basePath, report) {
   for (const field of fields) {
     const path = basePath ? `${basePath}.${field.key}` : field.key;
     const value = object[field.key];
+    // Pieza quitada: si el campo está vacío o ausente no se exige.
+    if (field.removed && (value === undefined || value === '' || (Array.isArray(value) && !value.length))) continue;
     switch (field.type) {
       case 'text':
       case 'textarea':
       case 'url':
       case 'image':
+      case 'pdf':
         validateString(field, value, path, report);
         break;
       case 'icon':
@@ -396,6 +471,7 @@ function validateFields(fields, object, basePath, report) {
         else validateFields(field.fields, value, path, report);
         break;
       case 'list':
+        if (field.optional && value === undefined) break;
         if (!Array.isArray(value)) {
           report.error(path, 'Debe ser una lista.');
           break;
@@ -415,6 +491,43 @@ function validateFields(fields, object, basePath, report) {
         throw new Error(`Tipo de campo desconocido en el esquema: ${field.type}`);
     }
   }
+}
+
+const PIECE_ROLES = ['paragraph', 'heading', 'subheading'];
+
+function validatePieces(item, path, report) {
+  if (!Object.hasOwn(item, 'pieces')) return;
+  const base = `${path}.pieces`;
+  if (!Array.isArray(item.pieces)) return report.error(base, 'Las piezas deben ser una lista.');
+  if (item.pieces.length > MAX_PIECES) report.error(base, `Puede tener como máximo ${MAX_PIECES} piezas.`);
+  const known = new Map(piecesFor(item.type).map((piece) => [piece.id, piece]));
+  const seen = new Set();
+  item.pieces.forEach((piece, index) => {
+    const at = `${base}.${index}`;
+    if (!isObject(piece)) return report.error(at, 'Pieza no válida.');
+    if (!isFreePiece(piece)) {
+      const definition = known.get(piece.ref);
+      if (!definition) return report.error(`${at}.ref`, `Pieza desconocida: ${piece.ref}.`);
+      if (seen.has(piece.ref)) report.error(`${at}.ref`, `La pieza «${definition.label}» está repetida.`);
+      seen.add(piece.ref);
+      for (const key of Object.keys(piece)) {
+        if (!['ref', 'style', 'layout'].includes(key)) report.error(`${at}.${key}`, 'Ajuste desconocido.');
+      }
+      validateBlockExtras(piece, definition.kind === 'image' ? 'image' : 'text', at, report);
+      return;
+    }
+    const kind = freeKind(piece);
+    const fields = blockFields(piece);
+    const allowed = new Set([...fields.map(({ key }) => key), 'layout', 'style', 'role']);
+    if (!Object.hasOwn(piece, kind) || Object.keys(piece).some((key) => !allowed.has(key))) {
+      return report.error(at, 'Elige una pieza de texto, imagen o PDF.');
+    }
+    validateFields(fields, piece, at, report);
+    if (Object.hasOwn(piece, 'role') && (kind !== 'text' || !PIECE_ROLES.includes(piece.role))) {
+      report.error(`${at}.role`, `El tipo de texto debe ser ${PIECE_ROLES.join(', ')}.`);
+    }
+    validateBlockExtras(piece, kind === 'image' ? 'image' : 'text', at, report);
+  });
 }
 
 export function validateContent(content) {
@@ -454,7 +567,8 @@ export function validateContent(content) {
     if (seen.has(item.type)) report.error(`${path}.type`, `La sección «${definition.label}» está repetida.`);
     seen.add(item.type);
     if (typeof item.visible !== 'boolean') report.error(`${path}.visible`, 'Indica si la sección es visible.');
-    validateFields(definition.fields, item, path, report);
+    validateFields(sectionFields(item), item, path, report);
+    validatePieces(item, path, report);
   });
 
   for (const [type, definition] of Object.entries(SECTION_TYPES)) {
@@ -488,6 +602,7 @@ function normalizeFields(fields, object) {
         out[field.key] = isObject(value) ? normalizeFields(field.fields, value) : value;
         break;
       case 'list':
+        if (field.optional && Array.isArray(value) && !value.length) break;
         out[field.key] = Array.isArray(value)
           ? value.map((item) => (isObject(item) ? normalizeFields(field.fields, item) : item))
           : value;
@@ -498,6 +613,26 @@ function normalizeFields(fields, object) {
       default:
         out[field.key] = normalizeString(field, value);
     }
+  }
+  return out;
+}
+
+const FREE_FIELDS = [...BLOCKS.fields, ...PDF_FIELDS];
+
+/** Normaliza las piezas de plantilla y las piezas libres de texto, imagen o PDF. */
+function normalizePiece(piece) {
+  if (!isObject(piece)) return piece;
+  const out = {};
+  if (isFreePiece(piece)) {
+    for (const field of FREE_FIELDS) {
+      if (Object.hasOwn(piece, field.key)) out[field.key] = normalizeString(field, piece[field.key]);
+    }
+    if (Object.hasOwn(piece, 'role')) out.role = piece.role;
+  } else {
+    out.ref = piece.ref;
+  }
+  for (const key of ['style', 'layout']) {
+    if (Object.hasOwn(piece, key)) out[key] = structuredClone(piece[key]);
   }
   return out;
 }
@@ -516,20 +651,25 @@ export function normalizeContent(content) {
       ? content.sections.map((item) => {
         const definition = sectionDefinition(item?.type);
         if (!definition || !isObject(item)) return item;
-        return { type: item.type, visible: item.visible, ...normalizeFields(definition.fields, item) };
+        const out = { type: item.type, visible: item.visible, ...normalizeFields(definition.fields, item) };
+        // Migración idempotente: blocks/blocksAt → pieces; sin pieces se crean las de por defecto.
+        const pieces = Object.hasOwn(item, 'pieces') && !Array.isArray(item.pieces) ? item.pieces
+          : Array.isArray(item.pieces) ? item.pieces : migrateBlocks(item);
+        out.pieces = Array.isArray(pieces) ? pieces.map(normalizePiece) : pieces;
+        return out;
       })
       : content.sections
   };
 }
 
-/** Cada imagen del contenido con la ruta de su campo. Incluye las secciones ocultas. */
-export function collectImages(content) {
+/** Cada archivo con la ruta de su campo, incluidas las secciones ocultas. */
+export function collectFiles(content, types = ['image', 'pdf']) {
   const found = [];
   const walk = (fields, object, basePath) => {
     for (const field of fields) {
       const value = object[field.key];
       const path = `${basePath}.${field.key}`;
-      if (field.type === 'image' && typeof value === 'string' && value) {
+      if (types.includes(field.type) && typeof value === 'string' && value) {
         found.push({ path, value });
       } else if (field.type === 'group' && isObject(value)) {
         walk(field.fields, value, path);
@@ -545,11 +685,19 @@ export function collectImages(content) {
   if (Array.isArray(content.sections)) {
     content.sections.forEach((item, index) => {
       const definition = sectionDefinition(item?.type);
-      if (definition && isObject(item)) walk(definition.fields, item, `sections.${index}`);
+      if (!definition || !isObject(item)) return;
+      walk(definition.fields, item, `sections.${index}`);
+      if (Array.isArray(item.pieces)) {
+        item.pieces.forEach((piece, at) => {
+          if (isObject(piece) && isFreePiece(piece)) walk(blockFields(piece), piece, `sections.${index}.pieces.${at}`);
+        });
+      }
     });
   }
   return found;
 }
+
+export const collectImages = (content) => collectFiles(content, ['image']);
 
 /** Formato con el que se guarda content/site.json. */
 export const serializeContent = (content) => `${JSON.stringify(content, null, 2)}\n`;

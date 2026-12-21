@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detectImageType, uploadPath, uploadKey, storeImage, MAX_IMAGE_BYTES, UPLOAD_TTL_SECONDS } from '../../server/images.js';
+import { detectImageType, uploadPath, uploadKey, storeImage, storePdf, MAX_IMAGE_BYTES, UPLOAD_TTL_SECONDS } from '../../server/images.js';
 import { IMAGE_PATH } from '../../src/content/schema.js';
+import { MAX_PDF_BYTES } from '../../src/content/pdf.js';
 import { createFakeRedis, createClock } from '../fakes/redis.js';
 
 const bytes = (...parts) => new Uint8Array(parts.flatMap((part) => (typeof part === 'string' ? [...Buffer.from(part)] : [...part])));
@@ -52,4 +53,12 @@ test('storeImage rechaza vacías, pesadas y de otro tipo sin llamar a GitHub', a
   await assert.rejects(storeImage(new Uint8Array(), { github, redis }), { status: 400 });
   await assert.rejects(storeImage(new Uint8Array(MAX_IMAGE_BYTES + 1), { github, redis }), { status: 413 });
   await assert.rejects(storeImage(bytes('GIF89a', new Array(10).fill(0)), { github, redis }), { status: 415 });
+});
+
+test('storePdf rechaza otros formatos, documentos truncados y archivos que exceden el límite', async () => {
+  const redis = createFakeRedis();
+  const github = { createBlob: async () => assert.fail('no debe subir') };
+  await assert.rejects(storePdf(PNG, { github, redis }), { status: 415 });
+  await assert.rejects(storePdf(bytes('%PDF-1.4\n'), { github, redis }), { status: 415 });
+  await assert.rejects(storePdf(new Uint8Array(MAX_PDF_BYTES + 1), { github, redis }), { status: 413 });
 });
