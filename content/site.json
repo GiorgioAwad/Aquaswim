@@ -546,11 +546,11 @@
       ]
     },
     {
-      "type": "extra-af6b529cc1c5",
+      "type": "extra-d6f255b5798a",
       "visible": true,
       "title": "INDER",
-      "body": "Convenio de apoyo INDER 2026",
-      "image": "/uploads/09750f82f937391e0ac4b166d20bd32b.webp",
+      "body": "",
+      "image": "/uploads/27db4da5c4f0cbc22e63cf3aaec3dd5f.webp",
       "imageAlt": "Convenio de apoyo INDER 2026",
       "nav": {
         "label": "INDER",
@@ -565,8 +565,7 @@
           "ref": "body"
         },
         {
-          "pdf": "/uploads/77168e0b148635ad5c9630053dc4dc8e.pdf",
-          "pdfLabel": "Acta de inicio Apoyo 2026_compressed"
+          "ref": "photo"
         }
       ]
     }
