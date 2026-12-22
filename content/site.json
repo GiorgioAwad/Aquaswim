@@ -562,7 +562,10 @@
           "ref": "title"
         },
         {
-          "ref": "photo"
+          "ref": "photo",
+          "layout": {
+            "valign": "center"
+          }
         },
         {
           "ref": "body"
