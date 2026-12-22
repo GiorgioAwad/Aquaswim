@@ -544,6 +544,30 @@
           "ref": "form"
         }
       ]
+    },
+    {
+      "type": "extra-af6b529cc1c5",
+      "visible": true,
+      "title": "INDER",
+      "body": "Convenio de apoyo INDER 2026",
+      "image": "/uploads/1f833290a27e5f219be54d78abaf96c7.webp",
+      "imageAlt": "Convenio de apoyo INDER 2026",
+      "nav": {
+        "label": "INDER",
+        "main": false,
+        "footer": false
+      },
+      "pieces": [
+        {
+          "ref": "title"
+        },
+        {
+          "ref": "photo"
+        },
+        {
+          "ref": "body"
+        }
+      ]
     }
   ]
 }
