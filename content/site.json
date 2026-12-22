@@ -550,7 +550,7 @@
       "visible": true,
       "title": "INDER",
       "body": "Convenio de apoyo INDER 2026",
-      "image": "/uploads/1f833290a27e5f219be54d78abaf96c7.webp",
+      "image": "/uploads/09750f82f937391e0ac4b166d20bd32b.webp",
       "imageAlt": "Convenio de apoyo INDER 2026",
       "nav": {
         "label": "INDER",
@@ -563,8 +563,9 @@
         },
         {
           "ref": "photo",
-          "layout": {
-            "valign": "center"
+          "style": {
+            "fit": "cover",
+            "radius": 0
           }
         },
         {
