@@ -562,14 +562,11 @@
           "ref": "title"
         },
         {
-          "ref": "photo",
-          "style": {
-            "fit": "cover",
-            "radius": 0
-          }
+          "ref": "body"
         },
         {
-          "ref": "body"
+          "pdf": "/uploads/77168e0b148635ad5c9630053dc4dc8e.pdf",
+          "pdfLabel": "Acta de inicio Apoyo 2026_compressed"
         }
       ]
     }
