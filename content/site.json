@@ -549,7 +549,7 @@
       "type": "extra-d6f255b5798a",
       "visible": true,
       "title": "INDER",
-      "body": "",
+      "body": "Convenio de apoyo INDER 2026",
       "image": "/uploads/27db4da5c4f0cbc22e63cf3aaec3dd5f.webp",
       "imageAlt": "Convenio de apoyo INDER 2026",
       "nav": {
@@ -562,10 +562,10 @@
           "ref": "title"
         },
         {
-          "ref": "body"
+          "ref": "photo"
         },
         {
-          "ref": "photo"
+          "ref": "body"
         }
       ]
     }
